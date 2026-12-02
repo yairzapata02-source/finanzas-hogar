@@ -24,7 +24,7 @@ export default function Recetas() {
 
   return (
     <>
-      <Barra titulo="Recetas" />
+      <Barra titulo="Recetas" atras />
       <div className="contenido">
         <div className="segmentos">
           <button className={vista === 'hoy' ? 'activo' : ''} onClick={() => setVista('hoy')}>¿Qué cocino hoy?</button>

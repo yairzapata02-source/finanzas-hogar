@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Barra, CampoPesos, Hoja } from '../componentes'
 import { resumenMes, useIndices } from '../lib/calculos'
-import { datos, guardar } from '../lib/store'
-import { mes, nombreMes, pesos } from '../lib/formato'
+import { datos, guardar, vivos } from '../lib/store'
+import { dia, fechaLarga, hora, mes, nombreMes, pesos } from '../lib/formato'
 
 const FUENTE: Record<string, string> = { salario: 'Salario', reembolso: 'Reembolsos', venta: 'Ventas', ajuste: 'Ajustes', otro: 'Otros' }
 
@@ -17,6 +18,9 @@ export default function Resumen() {
   const [m, setM] = useState(() => mes(new Date().toISOString()))
   const [abierta, setAbierta] = useState<string | null>(null)
   const [presupuesto, setPresupuesto] = useState<string | null>(null)
+  const [vista, setVista] = useState<'categorias' | 'dias'>('categorias')
+  const [filtroCat, setFiltroCat] = useState('')
+  const [diaAbierto, setDiaAbierto] = useState<string | null>(null)
   const r = useMemo(() => resumenMes(ix, m), [ix, m])
   const ant = useMemo(() => resumenMes(ix, mover(m, -1)), [ix, m])
   const esActual = m === mes(new Date().toISOString())
@@ -35,6 +39,27 @@ export default function Resumen() {
     }
     return [...t.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12)
   }, [abierta, ix, m])
+
+  // Vista por día: qué días se compró (opcionalmente de una sola categoría)
+  const diasDelMes = useMemo(() => {
+    const m2 = new Map<string, { total: number; compras: { id: string; tienda: string; total: number; hora: string }[] }>()
+    for (const c of ix.compras) {
+      if (mes(c.fecha) !== m) continue
+      let t = 0
+      for (const g of ix.gastosPorCompra.get(c.id) ?? []) {
+        const cat = datos.productos.get(g.producto_id)?.categoria_id ?? '-'
+        if (!filtroCat || cat === filtroCat) t += g.total ?? 0
+      }
+      if (!t) continue
+      const k = dia(c.fecha)
+      const d = m2.get(k) ?? { total: 0, compras: [] }
+      d.total += t
+      d.compras.push({ id: c.id, tienda: datos.tiendas.get(c.tienda_id)?.nombre ?? 'Compra', total: t, hora: hora(c.fecha) })
+      m2.set(k, d)
+    }
+    return [...m2.entries()].sort((a, b) => b[0].localeCompare(a[0]))
+  }, [ix, m, filtroCat])
+  const totalDias = diasDelMes.reduce((s, [, d]) => s + d.total, 0)
 
   const variacion = ant.neto ? Math.round(((r.neto - ant.neto) / ant.neto) * 100) : null
   const balance = r.ingresos - r.neto
@@ -59,6 +84,49 @@ export default function Resumen() {
           </div>
         </div>
 
+        <div className="segmentos">
+          <button className={vista === 'categorias' ? 'activo' : ''} onClick={() => setVista('categorias')}>Por categoría</button>
+          <button className={vista === 'dias' ? 'activo' : ''} onClick={() => setVista('dias')}>Por día</button>
+        </div>
+
+        {vista === 'dias' && (
+          <>
+            <select className="entrada" style={{ marginBottom: 10 }} value={filtroCat} onChange={(e) => { setFiltroCat(e.target.value); setDiaAbierto(null) }}>
+              <option value="">Todas las categorías</option>
+              {vivos('categorias').sort((a, b) => a.orden - b.orden).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+            </select>
+            <div className="seccion">
+              <span>{diasDelMes.length} {diasDelMes.length === 1 ? 'día' : 'días'} con compras</span>
+              <span>{pesos(totalDias)}</span>
+            </div>
+            <div className="lista">
+              {diasDelMes.map(([d, info]) => (
+                <div key={d}>
+                  <button className="fila" onClick={() => setDiaAbierto(diaAbierto === d ? null : d)}>
+                    <div className="cuerpo">
+                      <div className="titulo">{fechaLarga(d + 'T12:00:00')}</div>
+                      <div className="sub">{[...new Set(info.compras.map((c) => c.tienda))].join(', ')}</div>
+                    </div>
+                    <div className="monto">{pesos(info.total)}</div>
+                  </button>
+                  {diaAbierto === d && (
+                    <div style={{ background: 'var(--fondo)', padding: '4px 14px 10px' }}>
+                      {info.compras.map((c) => (
+                        <Link key={c.id} to={`/compras/${c.id}`} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', color: 'inherit', textDecoration: 'none', fontSize: '0.9rem' }}>
+                          <span>{c.hora} · {c.tienda}</span><span>{pesos(c.total)} ›</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+              {!diasDelMes.length && <div className="vacio">Sin compras {filtroCat ? 'de esta categoría ' : ''}en este mes</div>}
+            </div>
+            {filtroCat && <p className="ayuda">Los montos muestran solo los productos de la categoría elegida.</p>}
+          </>
+        )}
+
+        {vista === 'categorias' && <>
         <div className="seccion"><span>Por categoría</span><span>neto</span></div>
         <div className="lista">
           {r.filas.map((f) => {
@@ -88,9 +156,12 @@ export default function Resumen() {
                       </div>
                     ))}
                     {f.categoria_id && (
-                      <button className="btn sec chico" style={{ marginTop: 6 }} onClick={() => setPresupuesto(f.categoria_id)}>
-                        {f.presupuesto ? 'Cambiar presupuesto' : 'Poner presupuesto mensual'}
-                      </button>
+                      <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+                        <button className="btn sec chico" onClick={() => { setFiltroCat(f.categoria_id!); setDiaAbierto(null); setVista('dias') }}>📅 Ver por días</button>
+                        <button className="btn sec chico" onClick={() => setPresupuesto(f.categoria_id)}>
+                          {f.presupuesto ? 'Cambiar presupuesto' : 'Poner presupuesto mensual'}
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}
@@ -99,6 +170,7 @@ export default function Resumen() {
           })}
           {!r.filas.length && <div className="vacio">Sin gastos en este mes</div>}
         </div>
+        </>}
 
         {r.ingresosPorFuente.size > 0 && (
           <>

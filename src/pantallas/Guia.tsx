@@ -46,11 +46,12 @@ export default function Guia() {
         </Tema>
         <Tema icono="📊" titulo="Resumen y presupuestos">
           En <b>Resumen</b> ves el mes: gastos del hogar, ingresos y balance, comparado con el mes anterior. Toca una categoría para ver en qué se fue la plata y para ponerle un <b>presupuesto mensual</b>: la barra se pone amarilla al 85 % y roja si se pasa.
+          <p className="ayuda">Con <b>Por día</b> ves qué días se compró y cuánto; elige una categoría (ej. Mercado) para ver solo esos días, y toca un día para ver sus compras.</p>
         </Tema>
         <Tema icono="📝" titulo="Lista de mercado">
           En <b>Compras</b> toca 📝 (o en <b>Más</b>). Agrega lo que falta; la app <b>sugiere</b> lo que ya les toca comprar según cada cuánto lo compran. Compártela por WhatsApp con 📤. Al registrar una compra con esos productos, se tachan solos.
         </Tema>
-        <Tema icono="🍲" titulo="Recetas">
+        <Tema icono="🍲" titulo="Recetas (en Más)">
           <b>¿Qué cocino hoy?</b> ordena las recetas según los ingredientes que compraron hace poco (no hay que anotar inventario). En cada receta ves el costo, los faltantes (y un botón para mandarlos a la lista) y <b>▶ Cocinar</b>: paso a paso, con temporizador y la pantalla siempre encendida. Al terminar, califica cómo quedó.
           <p className="ayuda">Para que calcule el costo, al editar la receta indica cuánto se usa de cada producto (ej. 0,5 kg de papa).</p>
         </Tema>

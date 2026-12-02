@@ -103,7 +103,6 @@ export default function App() {
           <NavLink to="/compras"><span className="ico">🛒</span>Compras</NavLink>
           <NavLink to="/billeteras"><span className="ico">👛</span>Billeteras</NavLink>
           <NavLink to="/resumen"><span className="ico">📊</span>Resumen</NavLink>
-          <NavLink to="/recetas"><span className="ico">🍲</span>Recetas</NavLink>
           <NavLink to="/mas"><span className="ico">☰</span>Más</NavLink>
         </div>
       </nav>
