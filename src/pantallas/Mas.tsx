@@ -21,12 +21,23 @@ export default function Mas() {
     <>
       <Barra titulo="Más" />
       <div className="contenido">
+        <div className="seccion" style={{ marginTop: 4 }}><span>Tablas maestras</span></div>
+        <div className="lista">
+          <Link to="/categorias" className="fila"><span style={{ fontSize: 24 }}>🗂️</span><div className="cuerpo"><div className="titulo">Categorías</div><div className="sub">Gasto mes a mes, presupuesto y sus productos</div></div>›</Link>
+          <Link to="/tiendas" className="fila"><span style={{ fontSize: 24 }}>🏪</span><div className="cuerpo"><div className="titulo">Tiendas</div><div className="sub">Histórico de compras y lo que más se compra en cada una</div></div>›</Link>
+          <Link to="/productos" className="fila"><span style={{ fontSize: 24 }}>📦</span><div className="cuerpo"><div className="titulo">Productos</div><div className="sub">Códigos de barras e historial de precios</div></div>›</Link>
+          <Link to="/billeteras" className="fila"><span style={{ fontSize: 24 }}>👛</span><div className="cuerpo"><div className="titulo">Billeteras</div><div className="sub">Saldos y movimientos</div></div>›</Link>
+        </div>
+
+        <div className="seccion"><span>Hogar</span></div>
+        <div className="lista">
+          <Link to="/lista" className="fila"><span style={{ fontSize: 24 }}>📝</span><div className="cuerpo"><div className="titulo">Lista de mercado</div><div className="sub">{pendientesLista ? `${pendientesLista} por comprar` : 'Con sugerencias según lo que compran'}</div></div>›</Link>
+          <Link to="/recetas" className="fila"><span style={{ fontSize: 24 }}>🍲</span><div className="cuerpo"><div className="titulo">Recetas</div><div className="sub">¿Qué cocino hoy?, costo por plato y modo cocina</div></div>›</Link>
+        </div>
+
+        <div className="seccion"><span>Ayuda</span></div>
         <div className="lista">
           <Link to="/guia" className="fila"><span style={{ fontSize: 24 }}>📖</span><div className="cuerpo"><div className="titulo">Cómo se usa</div><div className="sub">Guía rápida de cada función</div></div>›</Link>
-          <Link to="/recetas" className="fila"><span style={{ fontSize: 24 }}>🍲</span><div className="cuerpo"><div className="titulo">Recetas</div><div className="sub">¿Qué cocino hoy?, costo por plato y modo cocina</div></div>›</Link>
-          <Link to="/productos" className="fila"><span style={{ fontSize: 24 }}>📦</span><div className="cuerpo"><div className="titulo">Productos</div><div className="sub">Catálogo, códigos de barras e historial de precios</div></div>›</Link>
-          <Link to="/tiendas" className="fila"><span style={{ fontSize: 24 }}>🏪</span><div className="cuerpo"><div className="titulo">Tiendas</div><div className="sub">Crear tiendas y ponerles foto o logo</div></div>›</Link>
-          <Link to="/lista" className="fila"><span style={{ fontSize: 24 }}>📝</span><div className="cuerpo"><div className="titulo">Lista de mercado</div><div className="sub">{pendientesLista ? `${pendientesLista} por comprar` : 'Con sugerencias según lo que compran'}</div></div>›</Link>
         </div>
 
         <div className="seccion"><span>Sincronización</span></div>

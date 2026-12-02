@@ -17,7 +17,8 @@ import Productos, { ProductoPagina } from './pantallas/Productos'
 import ListaMercado from './pantallas/ListaMercado'
 import Mas from './pantallas/Mas'
 import Guia from './pantallas/Guia'
-import Tiendas from './pantallas/Tiendas'
+import Tiendas, { TiendaDetalle } from './pantallas/Tiendas'
+import Categorias, { CategoriaDetalle } from './pantallas/Categorias'
 
 type Acceso = 'cargando' | 'fuera' | 'no-miembro' | 'reintentar' | 'dentro'
 
@@ -97,6 +98,9 @@ export default function App() {
           <Route path="/mas" element={<Mas />} />
           <Route path="/guia" element={<Guia />} />
           <Route path="/tiendas" element={<Tiendas />} />
+          <Route path="/tiendas/:id" element={<TiendaDetalle />} />
+          <Route path="/categorias" element={<Categorias />} />
+          <Route path="/categorias/:id" element={<CategoriaDetalle />} />
           <Route path="*" element={<Navigate to="/compras" replace />} />
         </Routes>
       </div>
