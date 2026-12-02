@@ -30,7 +30,7 @@ export default function Movimiento() {
     fuente: 'otro',
     origen_id: qs.get('origen') ?? '',
     destino_id: '',
-    billetera_id: tipo === 'cobro' ? personas[0]?.id ?? '' : '',
+    billetera_id: qs.get('billetera') ?? (tipo === 'cobro' ? personas[0]?.id ?? '' : ''),
     tipo: 'ahorro', activa: true, saldo_inicial: 0, orden: billeteras.length + 2,
   })
   const [elegir, setElegir] = useState(false)

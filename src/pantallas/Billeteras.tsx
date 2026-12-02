@@ -28,6 +28,10 @@ export default function Billeteras() {
           <div className="cifra"><div className="et">Disponible</div><div className="val">{pesos(suma(GRUPOS[0].tipos))}</div></div>
           <div className="cifra"><div className="et">Ahorros</div><div className="val">{pesos(suma(GRUPOS[1].tipos))}</div></div>
         </div>
+        <div className="dos">
+          <button className="btn" onClick={() => nav('/movimiento/ingreso')}>💰 Ingreso</button>
+          <button className="btn sec" onClick={() => nav('/movimiento/transferencia')}>🔁 Transferir</button>
+        </div>
         {GRUPOS.map((g) => {
           const lista = activas.filter((b) => g.tipos.includes(b.tipo))
           if (!lista.length) return null

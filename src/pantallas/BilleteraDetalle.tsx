@@ -57,10 +57,15 @@ export default function BilleteraDetalle() {
             <div style={{ fontSize: '1.6rem', fontWeight: 700 }} className={!persona && saldo < 0 ? 'neg' : ''}>{pesos(persona ? Math.abs(saldo) : saldo)}</div>
           </div>
         </div>
-        {persona && (
+        {persona ? (
           <div className="dos" style={{ marginBottom: 6 }}>
             <button className="btn sec" onClick={() => setCobrarMes(true)}>🤝 Cobrar el mes</button>
             <button className="btn" onClick={() => nav(`/movimiento/transferencia?origen=${b.id}`)}>💵 Registrar pago</button>
+          </div>
+        ) : (
+          <div className="dos" style={{ marginBottom: 6 }}>
+            <button className="btn" onClick={() => nav(`/movimiento/ingreso?billetera=${b.id}`)}>💰 Ingreso aquí</button>
+            <button className="btn sec" onClick={() => nav(`/movimiento/transferencia?origen=${b.id}`)}>🔁 Transferir</button>
           </div>
         )}
         {meses.map(([m, lista]) => (

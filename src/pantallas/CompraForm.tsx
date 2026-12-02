@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Barra, BotonFoto, CampoPesos, Foto, SelectorProducto } from '../componentes'
+import { Barra, BotonFoto, CampoPesos, Escaner, Foto, Hoja, SelectorProducto } from '../componentes'
+import { FormProducto } from '../FormProducto'
 import { useIndices } from '../lib/calculos'
 import { datos, eliminar, guardarVarios, vivos } from '../lib/store'
 import { aInputFecha, deInputFecha, leerCantidad, leerPesos, numero, pesos } from '../lib/formato'
@@ -49,6 +50,24 @@ export default function CompraForm() {
   })
   const [elegir, setElegir] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [escaneando, setEscaneando] = useState(false)
+  const [msgEscaner, setMsgEscaner] = useState<string | null>(null)
+  const [leidos, setLeidos] = useState(0)
+  const [crearCodigo, setCrearCodigo] = useState<string | null>(null)
+
+  const alEscanear = (codigo: string) => {
+    const p = vivos('productos').find((x) => x.codigo_barras === codigo)
+    if (!p) {
+      // Código nuevo: se cierra la cámara para crear el producto y luego se vuelve a abrir
+      setEscaneando(false)
+      setCrearCodigo(codigo)
+      return
+    }
+    agregar(p)
+    setLeidos((n) => n + 1)
+    const precio = ix.ultimoPrecio.get(p.id)?.precio
+    setMsgEscaner(`✓ ${p.nombre}${precio != null ? ` · ${pesos(precio)}` : ' · sin precio'}`)
+  }
   const borradas = useMemo(() => new Set<string>(), [])
 
   // Borrador automático (solo compras nuevas)
@@ -158,7 +177,10 @@ export default function CompraForm() {
         </div>
 
         <div className="seccion"><span>Productos ({f.lineas.length})</span></div>
-        <button className="btn bloque" style={{ marginBottom: 10 }} onClick={() => setElegir(true)}>＋ Agregar producto</button>
+        <div className="dos" style={{ marginBottom: 10 }}>
+          <button className="btn" onClick={() => { setLeidos(0); setMsgEscaner(null); setEscaneando(true) }}>▥ Escanear</button>
+          <button className="btn sec" onClick={() => setElegir(true)}>🔍 Buscar</button>
+        </div>
         {f.lineas.length > 0 && (
           <div className="lista">
             {f.lineas.map((l) => {
@@ -217,6 +239,21 @@ export default function CompraForm() {
         </div>
       </div>
       {elegir && <SelectorProducto onElegir={agregar} onCerrar={() => setElegir(false)} />}
+      {escaneando && (
+        <Escaner continuo mensaje={msgEscaner} conteo={leidos} onCodigo={alEscanear}
+          onCerrar={() => setEscaneando(false)} />
+      )}
+      {crearCodigo && (
+        <Hoja titulo="Producto nuevo" onCerrar={() => { setCrearCodigo(null); setEscaneando(true) }}>
+          <div className="aviso alerta">El código {crearCodigo} aún no está en tus productos. Ponle nombre y sigue escaneando.</div>
+          <FormProducto codigo={crearCodigo} onGuardado={(pid) => {
+            const p = datos.productos.get(pid)
+            setCrearCodigo(null)
+            if (p) { agregar(p); setLeidos((n) => n + 1); setMsgEscaner(`✓ ${p.nombre} (nuevo) · escribe el precio al terminar`) }
+            setEscaneando(true)
+          }} />
+        </Hoja>
+      )}
     </>
   )
 }

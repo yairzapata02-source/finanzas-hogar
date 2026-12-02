@@ -112,11 +112,20 @@ async function crearDetector(): Promise<Detector> {
   return new BarcodeDetector({ formats: FORMATOS as never }) as unknown as Detector
 }
 
-export function Escaner({ onCodigo, onCerrar }: { onCodigo: (c: string) => void; onCerrar: () => void }) {
+/**
+ * Cámara para leer códigos de barras.
+ * continuo: no se cierra al leer; sigue leyendo (ignora el mismo código por 2,5 s).
+ * pausado: deja de leer mientras se resuelve algo (p. ej. crear un producto).
+ */
+export function Escaner({ onCodigo, onCerrar, continuo = false, pausado = false, mensaje, conteo }: {
+  onCodigo: (c: string) => void; onCerrar: () => void; continuo?: boolean; pausado?: boolean; mensaje?: string | null; conteo?: number
+}) {
   const video = useRef<HTMLVideoElement>(null)
   const [error, setError] = useState<string | null>(null)
   const alCodigo = useRef(onCodigo)
   alCodigo.current = onCodigo
+  const pausa = useRef(pausado)
+  pausa.current = pausado
   useEffect(() => {
     let stream: MediaStream | null = null
     let activo = true
@@ -128,14 +137,21 @@ export function Escaner({ onCodigo, onCerrar }: { onCodigo: (c: string) => void;
         if (!activo) return
         video.current!.srcObject = stream
         await video.current!.play()
+        let ultimo = ''
+        let ultimoT = 0
         const ciclo = async () => {
           if (!activo) return
           try {
-            const r = await det.detect(video.current!)
-            if (r[0]?.rawValue && activo) {
+            const r = pausa.current ? [] : await det.detect(video.current!)
+            const c = r[0]?.rawValue?.trim()
+            if (c && activo && !(continuo && c === ultimo && Date.now() - ultimoT < 2500)) {
               navigator.vibrate?.(80)
-              activo = false
-              alCodigo.current(r[0].rawValue.trim())
+              ultimo = c
+              ultimoT = Date.now()
+              if (!continuo) activo = false
+              alCodigo.current(c)
+              if (!continuo) return
+              t = window.setTimeout(ciclo, 900) // pausa corta para mover el siguiente producto
               return
             }
           } catch { /* cuadro sin imagen todavía */ }
@@ -153,7 +169,15 @@ export function Escaner({ onCodigo, onCerrar }: { onCodigo: (c: string) => void;
       <video ref={video} playsInline muted />
       <div className="marco" />
       <button className="icono-btn" style={{ position: 'absolute', top: 'calc(env(safe-area-inset-top) + 12px)', right: 12, color: '#fff', background: 'rgb(0 0 0 / .4)' }} onClick={onCerrar} aria-label="Cerrar">✕</button>
-      <div className="pie">{error ?? 'Apunta al código de barras'}</div>
+      <div className="pie">
+        {error ?? (mensaje ? <div style={{ background: 'rgb(0 0 0 / .55)', display: 'inline-block', padding: '8px 14px', borderRadius: 10, marginBottom: 12, maxWidth: '90%' }}>{mensaje}</div> : null)}
+        {!error && <div>{continuo ? 'Pasa los productos uno por uno' : 'Apunta al código de barras'}</div>}
+        {continuo && (
+          <button className="btn" style={{ marginTop: 14, minWidth: 200 }} onClick={onCerrar}>
+            Listo{conteo ? ` · ${conteo} productos` : ''}
+          </button>
+        )}
+      </div>
     </div>
   )
 }

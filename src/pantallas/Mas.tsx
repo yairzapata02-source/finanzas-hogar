@@ -22,6 +22,7 @@ export default function Mas() {
       <Barra titulo="Más" />
       <div className="contenido">
         <div className="lista">
+          <Link to="/guia" className="fila"><span style={{ fontSize: 24 }}>📖</span><div className="cuerpo"><div className="titulo">Cómo se usa</div><div className="sub">Guía rápida de cada función</div></div>›</Link>
           <Link to="/productos" className="fila"><span style={{ fontSize: 24 }}>📦</span><div className="cuerpo"><div className="titulo">Productos</div><div className="sub">Catálogo, códigos de barras e historial de precios</div></div>›</Link>
           <Link to="/lista" className="fila"><span style={{ fontSize: 24 }}>📝</span><div className="cuerpo"><div className="titulo">Lista de mercado</div><div className="sub">{pendientesLista ? `${pendientesLista} por comprar` : 'Con sugerencias según lo que compran'}</div></div>›</Link>
         </div>

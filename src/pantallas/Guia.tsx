@@ -1,0 +1,77 @@
+import type { ReactNode } from 'react'
+import { Barra } from '../componentes'
+
+function Tema({ titulo, icono, children, abierto }: { titulo: string; icono: string; children: ReactNode; abierto?: boolean }) {
+  return (
+    <details className="tarjeta" open={abierto} style={{ padding: 0 }}>
+      <summary style={{ padding: 14, fontWeight: 600, cursor: 'pointer', listStyle: 'none', display: 'flex', gap: 10 }}>
+        <span>{icono}</span><span style={{ flex: 1 }}>{titulo}</span><span className="suave">⌄</span>
+      </summary>
+      <div style={{ padding: '0 14px 14px', lineHeight: 1.5 }}>{children}</div>
+    </details>
+  )
+}
+
+export default function Guia() {
+  return (
+    <>
+      <Barra titulo="Cómo se usa" atras />
+      <div className="contenido">
+        <Tema icono="🛒" titulo="Registrar una compra" abierto>
+          <ol style={{ paddingLeft: 18, margin: 0 }}>
+            <li>En <b>Compras</b>, toca el botón verde <b>＋</b>.</li>
+            <li>Elige la <b>tienda</b> y con qué se <b>pagó</b>.</li>
+            <li>Toca <b>▥ Escanear</b> y pasa los productos uno por uno: cada código leído se suma a la compra (vibra al leer). Para sumar otra unidad del mismo producto, vuelve a pasarlo después de 2 segundos. Toca <b>Listo</b> al terminar.</li>
+            <li>Lo que no tiene código (verduras, servicios) agrégalo con <b>🔍 Buscar</b>.</li>
+            <li>El <b>precio</b> se llena con el último que pagaron en esa tienda: corrígelo si cambió. En verduras escribe los kilos con coma (ej. <i>1,5</i>).</li>
+            <li>Opcional: escribe el <b>total de la factura</b> y la app te dice si <b>cuadra</b> con lo anotado. También puedes tomar foto del recibo.</li>
+            <li>Toca <b>Guardar compra</b>.</li>
+          </ol>
+          <p className="ayuda">Si cierras la app a mitad de la compra, el borrador queda guardado. Si un código no existe, la app te pide el nombre del producto y sigues escaneando.</p>
+        </Tema>
+        <Tema icono="💰" titulo="Registrar un ingreso (salario, reembolso…)">
+          En <b>Billeteras</b> toca <b>💰 Ingreso</b> (o entra a una billetera y toca <b>Ingreso aquí</b>). Escribe el monto, a qué billetera entra y el tipo de ingreso.
+        </Tema>
+        <Tema icono="🔁" titulo="Mover plata entre billeteras">
+          En <b>Billeteras</b> toca <b>🔁 Transferir</b>: elige de dónde sale y a dónde llega. Sirve para retirar del banco a efectivo, pasar a un ahorro, etc.
+        </Tema>
+        <Tema icono="🤝" titulo="La cuenta de Edna (lo que nos debe)">
+          <p style={{ marginTop: 0 }}>Entra a la billetera <b>Edna</b>: arriba ves cuánto debe.</p>
+          <ul style={{ paddingLeft: 18 }}>
+            <li><b>Cobrar el mes</b>: repite los cobros del mes anterior (Netflix, YouTube, Duolingo) con fecha día 1. Puedes desmarcar o cambiar valores.</li>
+            <li><b>Registrar pago</b>: cuando Edna les paga, elige a qué billetera llegó la plata.</li>
+            <li>Si Edna paga algo por ustedes (ej. gasolina), regístralo como compra pagada con la billetera <b>Edna</b>.</li>
+          </ul>
+          Así los gastos del hogar muestran solo lo que de verdad les cuesta (ver <b>Resumen</b>).
+        </Tema>
+        <Tema icono="📊" titulo="Resumen y presupuestos">
+          En <b>Resumen</b> ves el mes: gastos del hogar, ingresos y balance, comparado con el mes anterior. Toca una categoría para ver en qué se fue la plata y para ponerle un <b>presupuesto mensual</b>: la barra se pone amarilla al 85 % y roja si se pasa.
+        </Tema>
+        <Tema icono="📝" titulo="Lista de mercado">
+          En <b>Compras</b> toca 📝 (o en <b>Más</b>). Agrega lo que falta; la app <b>sugiere</b> lo que ya les toca comprar según cada cuánto lo compran. Compártela por WhatsApp con 📤. Al registrar una compra con esos productos, se tachan solos.
+        </Tema>
+        <Tema icono="🍲" titulo="Recetas">
+          <b>¿Qué cocino hoy?</b> ordena las recetas según los ingredientes que compraron hace poco (no hay que anotar inventario). En cada receta ves el costo, los faltantes (y un botón para mandarlos a la lista) y <b>▶ Cocinar</b>: paso a paso, con temporizador y la pantalla siempre encendida. Al terminar, califica cómo quedó.
+          <p className="ayuda">Para que calcule el costo, al editar la receta indica cuánto se usa de cada producto (ej. 0,5 kg de papa).</p>
+        </Tema>
+        <Tema icono="📦" titulo="Productos">
+          En <b>Más → Productos</b>: busca o escanea, cambia nombre, categoría o foto, y mira el historial de precios por tienda (y dónde estuvo más barato). Si un producto ya no se compra, ocúltalo.
+        </Tema>
+        <Tema icono="📶" titulo="Sin internet">
+          Todo se puede registrar sin señal. Arriba aparece <span className="chip alerta">Sin conexión</span> con los cambios pendientes; se suben solos al volver el internet. Lo que registra uno le aparece al otro al instante.
+        </Tema>
+        <Tema icono="🔄" titulo="¿Dónde quedó lo de AppSheet?">
+          <ul style={{ paddingLeft: 18, margin: 0 }}>
+            <li><b>Gastos</b> → ahora van dentro de cada <b>compra</b> (una factura con varios productos). El historial completo está en Compras; búscalo por tienda o producto.</li>
+            <li><b>Productos</b> → Más → Productos.</li>
+            <li><b>Billeteras</b> → igual, con saldos al día y sus movimientos.</li>
+            <li><b>Gastos negativos de Edna</b> → ahora son <b>cobros</b> en su billetera.</li>
+          </ul>
+        </Tema>
+        <Tema icono="📲" titulo="Instalarla en el celular">
+          En Chrome: menú ⋮ → <b>Agregar a la pantalla principal</b> (o <b>Instalar app</b>). Queda con su ícono y la sesión abierta.
+        </Tema>
+      </div>
+    </>
+  )
+}

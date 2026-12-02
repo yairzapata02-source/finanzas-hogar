@@ -16,6 +16,7 @@ import RecetaForm from './pantallas/RecetaForm'
 import Productos, { ProductoPagina } from './pantallas/Productos'
 import ListaMercado from './pantallas/ListaMercado'
 import Mas from './pantallas/Mas'
+import Guia from './pantallas/Guia'
 
 type Acceso = 'cargando' | 'fuera' | 'no-miembro' | 'reintentar' | 'dentro'
 
@@ -93,6 +94,7 @@ export default function App() {
           <Route path="/productos/:id" element={<ProductoPagina />} />
           <Route path="/lista" element={<ListaMercado />} />
           <Route path="/mas" element={<Mas />} />
+          <Route path="/guia" element={<Guia />} />
           <Route path="*" element={<Navigate to="/compras" replace />} />
         </Routes>
       </div>
