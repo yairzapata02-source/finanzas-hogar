@@ -1,0 +1,227 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { datos, esRutaImagen, subirImagen, urlImagen, useEstadoSync, vivos } from './lib/store'
+import { useIndices } from './lib/calculos'
+import { leerPesos, normal, pesos } from './lib/formato'
+import type { Producto } from './lib/tipos'
+import { FormProducto } from './FormProducto'
+
+// ------------------------------------------------------------------ Encabezado
+export function Barra({ titulo, atras, children }: { titulo: string; atras?: boolean; children?: ReactNode }) {
+  const nav = useNavigate()
+  return (
+    <header className="barra">
+      {atras && <button className="icono-btn" aria-label="Atrás" onClick={() => nav(-1)}>←</button>}
+      <h1>{titulo}</h1>
+      <IndicadorSync />
+      {children}
+    </header>
+  )
+}
+
+function IndicadorSync() {
+  const e = useEstadoSync()
+  const nav = useNavigate()
+  let txt = ''
+  let cls = 'chip'
+  if (e.error) { txt = '⚠ Error'; cls += ' mal' }
+  else if (!e.enLinea) { txt = e.pendientes ? `Sin conexión · ${e.pendientes}` : 'Sin conexión'; cls += ' alerta' }
+  else if (e.pendientes || e.sincronizando) { txt = '↻'; cls += ' ok' }
+  if (!txt) return null
+  return <button className={cls} style={{ border: 0 }} onClick={() => nav('/mas')}>{txt}</button>
+}
+
+// ------------------------------------------------------------------ Foto
+export function Foto({ ruta, tam = 48, alt = '', emoji = '🧾' }: { ruta?: string | null; tam?: number; alt?: string; emoji?: string }) {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    let vivo = true
+    setUrl(null)
+    if (esRutaImagen(ruta)) void urlImagen(ruta).then((u) => vivo && setUrl(u))
+    return () => { vivo = false }
+  }, [ruta])
+  return (
+    <div className="foto" style={{ width: tam, height: tam, fontSize: tam * 0.5 }}>
+      {url ? <img src={url} alt={alt} loading="lazy" /> : emoji}
+    </div>
+  )
+}
+
+/** Botón para tomar o elegir una foto; devuelve la ruta en el almacenamiento. */
+export function BotonFoto({ carpeta, alListo, texto = '📷 Foto' }: { carpeta: string; alListo: (ruta: string) => void; texto?: string }) {
+  const ref = useRef<HTMLInputElement>(null)
+  const [ocupado, setOcupado] = useState(false)
+  return (
+    <>
+      <button type="button" className="btn sec chico" disabled={ocupado} onClick={() => ref.current?.click()}>
+        {ocupado ? 'Procesando…' : texto}
+      </button>
+      <input ref={ref} type="file" accept="image/*" capture="environment" hidden
+        onChange={async (e) => {
+          const f = e.target.files?.[0]
+          if (!f) return
+          setOcupado(true)
+          try { alListo(await subirImagen(carpeta, f)) } finally { setOcupado(false); e.target.value = '' }
+        }} />
+    </>
+  )
+}
+
+// ------------------------------------------------------------------ Hoja inferior
+export function Hoja({ titulo, onCerrar, children, acciones }: { titulo: string; onCerrar: () => void; children: ReactNode; acciones?: ReactNode }) {
+  useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [])
+  return (
+    <div className="velo" onClick={onCerrar}>
+      <div className="hoja" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={titulo}>
+        <div className="hoja-cab">
+          <h2>{titulo}</h2>
+          {acciones}
+          <button className="icono-btn" aria-label="Cerrar" onClick={onCerrar}>✕</button>
+        </div>
+        <div className="hoja-cuerpo">{children}</div>
+      </div>
+    </div>
+  )
+}
+
+// ------------------------------------------------------------------ Campo de dinero
+export function CampoPesos({ etiqueta, valor, onCambio, autoFocus }: { etiqueta: string; valor: number | null; onCambio: (n: number | null) => void; autoFocus?: boolean }) {
+  const [txt, setTxt] = useState(valor == null ? '' : String(valor).replace('.', ','))
+  return (
+    <label className="campo">
+      <span>{etiqueta}</span>
+      <input inputMode="decimal" value={txt} autoFocus={autoFocus} placeholder="0"
+        onChange={(e) => { setTxt(e.target.value); onCambio(leerPesos(e.target.value)) }} />
+      {valor != null && <div className="ayuda">{pesos(valor)}</div>}
+    </label>
+  )
+}
+
+// ------------------------------------------------------------------ Escáner de código de barras
+type Detector = { detect(src: CanvasImageSource): Promise<{ rawValue: string }[]> }
+const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code']
+
+async function crearDetector(): Promise<Detector> {
+  const nativo = (globalThis as unknown as { BarcodeDetector?: new (o: object) => Detector }).BarcodeDetector
+  if (nativo) return new nativo({ formats: FORMATOS })
+  const { BarcodeDetector } = await import('barcode-detector/ponyfill')
+  return new BarcodeDetector({ formats: FORMATOS as never }) as unknown as Detector
+}
+
+export function Escaner({ onCodigo, onCerrar }: { onCodigo: (c: string) => void; onCerrar: () => void }) {
+  const video = useRef<HTMLVideoElement>(null)
+  const [error, setError] = useState<string | null>(null)
+  const alCodigo = useRef(onCodigo)
+  alCodigo.current = onCodigo
+  useEffect(() => {
+    let stream: MediaStream | null = null
+    let activo = true
+    let t: number | undefined
+    ;(async () => {
+      try {
+        const det = await crearDetector()
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false })
+        if (!activo) return
+        video.current!.srcObject = stream
+        await video.current!.play()
+        const ciclo = async () => {
+          if (!activo) return
+          try {
+            const r = await det.detect(video.current!)
+            if (r[0]?.rawValue && activo) {
+              navigator.vibrate?.(80)
+              activo = false
+              alCodigo.current(r[0].rawValue.trim())
+              return
+            }
+          } catch { /* cuadro sin imagen todavía */ }
+          t = window.setTimeout(ciclo, 200)
+        }
+        void ciclo()
+      } catch (e) {
+        setError((e as Error).name === 'NotAllowedError' ? 'Permite el uso de la cámara para escanear.' : 'No se pudo abrir la cámara.')
+      }
+    })()
+    return () => { activo = false; clearTimeout(t); stream?.getTracks().forEach((x) => x.stop()) }
+  }, [])
+  return (
+    <div className="escaner">
+      <video ref={video} playsInline muted />
+      <div className="marco" />
+      <button className="icono-btn" style={{ position: 'absolute', top: 'calc(env(safe-area-inset-top) + 12px)', right: 12, color: '#fff', background: 'rgb(0 0 0 / .4)' }} onClick={onCerrar} aria-label="Cerrar">✕</button>
+      <div className="pie">{error ?? 'Apunta al código de barras'}</div>
+    </div>
+  )
+}
+
+// ------------------------------------------------------------------ Selector de producto
+export function SelectorProducto({ onElegir, onCerrar, titulo = 'Agregar producto' }: { onElegir: (p: Producto) => void; onCerrar: () => void; titulo?: string }) {
+  const ix = useIndices()
+  const [q, setQ] = useState('')
+  const [escanear, setEscanear] = useState(false)
+  const [noEncontrado, setNoEncontrado] = useState<string | null>(null)
+  const [crear, setCrear] = useState<{ codigo?: string; nombre?: string } | null>(null)
+  const productos = useMemo(() => vivos('productos').filter((p) => p.activo), [ix])
+  const resultado = useMemo(() => {
+    const t = normal(q.trim())
+    const lista = t
+      ? productos.filter((p) => normal(p.nombre).includes(t) || p.codigo_barras?.includes(t))
+      : productos
+    return lista.sort((a, b) => (ix.vecesProducto.get(b.id) ?? 0) - (ix.vecesProducto.get(a.id) ?? 0)).slice(0, 60)
+  }, [q, productos, ix])
+
+  const alCodigo = (c: string) => {
+    setEscanear(false)
+    const p = productos.find((x) => x.codigo_barras === c)
+    if (p) onElegir(p)
+    else setNoEncontrado(c)
+  }
+
+  return (
+    <Hoja titulo={titulo} onCerrar={onCerrar}>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <div className="buscar" style={{ flex: 1 }}>
+          <input className="entrada" placeholder="Buscar por nombre o código" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+        </div>
+        <button className="btn" aria-label="Escanear" onClick={() => setEscanear(true)}>▥</button>
+      </div>
+      {noEncontrado && (
+        <div className="aviso alerta">
+          El código {noEncontrado} no está en tus productos.{' '}
+          <button className="btn chico" onClick={() => setCrear({ codigo: noEncontrado })}>Crear producto</button>
+        </div>
+      )}
+      <div className="lista">
+        {resultado.map((p) => {
+          const u = ix.ultimoPrecio.get(p.id)
+          return (
+            <button key={p.id} className="fila" onClick={() => onElegir(p)}>
+              <Foto ruta={p.imagen} tam={40} emoji="📦" />
+              <div className="cuerpo">
+                <div className="titulo">{p.nombre}</div>
+                <div className="sub">{datos.categorias.get(p.categoria_id)?.nombre}{u ? ` · último ${pesos(u.precio)}${p.unidad !== 'und' ? '/' + p.unidad : ''}` : ''}</div>
+              </div>
+            </button>
+          )
+        })}
+        {!resultado.length && <div className="vacio">Sin resultados</div>}
+      </div>
+      <button className="btn sec bloque" onClick={() => setCrear({ nombre: q })}>＋ Crear producto nuevo</button>
+      {escanear && <Escaner onCodigo={alCodigo} onCerrar={() => setEscanear(false)} />}
+      {crear && (
+        <Hoja titulo="Nuevo producto" onCerrar={() => setCrear(null)}>
+          <FormProducto codigo={crear.codigo} nombre={crear.nombre}
+            onGuardado={(id) => { setCrear(null); const p = datos.productos.get(id); if (p) onElegir(p) }} />
+        </Hoja>
+      )}
+    </Hoja>
+  )
+}
+
+export const EMOJI_TIPO: Record<string, string> = {
+  banco: '🏦', efectivo: '💵', ahorro: '🐷', tarjeta_credito: '💳', por_cobrar: '🤝',
+}

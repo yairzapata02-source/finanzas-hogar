@@ -1,0 +1,54 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Barra } from '../componentes'
+import { supabase } from '../lib/supabase'
+import { cerrarSesion, descartarConError, hayPendientes, sincronizar, useEstadoSync, vivos } from '../lib/store'
+import { hora, haceDias } from '../lib/formato'
+
+export default function Mas() {
+  const e = useEstadoSync()
+  const [correo, setCorreo] = useState('')
+  useEffect(() => { void supabase.auth.getSession().then(({ data }) => setCorreo(data.session?.user.email ?? '')) }, [])
+  const pendientesLista = vivos('lista_mercado').filter((i) => !i.comprado).length
+
+  const salir = async () => {
+    if (await hayPendientes() && !confirm('Hay cambios sin subir que se perderán. ¿Cerrar sesión de todos modos?')) return
+    if (!confirm('Se borrarán los datos guardados en este celular (no los de la nube). ¿Cerrar sesión?')) return
+    await cerrarSesion()
+  }
+
+  return (
+    <>
+      <Barra titulo="Más" />
+      <div className="contenido">
+        <div className="lista">
+          <Link to="/productos" className="fila"><span style={{ fontSize: 24 }}>📦</span><div className="cuerpo"><div className="titulo">Productos</div><div className="sub">Catálogo, códigos de barras e historial de precios</div></div>›</Link>
+          <Link to="/lista" className="fila"><span style={{ fontSize: 24 }}>📝</span><div className="cuerpo"><div className="titulo">Lista de mercado</div><div className="sub">{pendientesLista ? `${pendientesLista} por comprar` : 'Con sugerencias según lo que compran'}</div></div>›</Link>
+        </div>
+
+        <div className="seccion"><span>Sincronización</span></div>
+        <div className="tarjeta">
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Conexión</span><b className={e.enLinea ? 'pos' : 'neg'}>{e.enLinea ? 'En línea' : 'Sin internet'}</b></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}><span>Cambios por subir</span><b>{e.pendientes}</b></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}><span>Última sincronización</span><b>{e.ultima ? `${haceDias(e.ultima)}, ${hora(e.ultima)}` : '—'}</b></div>
+          {e.error && (
+            <div className="aviso mal" style={{ marginTop: 10 }}>
+              Un cambio no se pudo guardar en la nube: {e.error}
+              <div style={{ marginTop: 8 }}><button className="btn peligro chico" onClick={() => void descartarConError()}>Descartar ese cambio</button></div>
+            </div>
+          )}
+          <button className="btn sec bloque" style={{ marginTop: 12 }} disabled={!e.enLinea || e.sincronizando} onClick={() => void sincronizar()}>
+            {e.sincronizando ? 'Sincronizando…' : '↻ Sincronizar ahora'}
+          </button>
+        </div>
+
+        <div className="seccion"><span>Cuenta</span></div>
+        <div className="tarjeta">
+          <div className="suave" style={{ marginBottom: 10 }}>{correo}</div>
+          <button className="btn peligro bloque" onClick={salir}>Cerrar sesión</button>
+        </div>
+        <p className="ayuda" style={{ textAlign: 'center' }}>Finanzas Hogar · los datos se guardan en este celular y en tu nube privada.</p>
+      </div>
+    </>
+  )
+}

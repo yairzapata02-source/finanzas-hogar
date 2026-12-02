@@ -1,0 +1,89 @@
+import { useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Barra, Foto } from '../componentes'
+import { useIndices } from '../lib/calculos'
+import { datos } from '../lib/store'
+import { dia, fechaLarga, hora, normal, pesos } from '../lib/formato'
+
+const PAGINA = 40
+
+export default function Compras() {
+  const ix = useIndices()
+  const nav = useNavigate()
+  const [q, setQ] = useState('')
+  const [cuantas, setCuantas] = useState(PAGINA)
+
+  const filtradas = useMemo(() => {
+    const t = normal(q.trim())
+    if (!t) return ix.compras
+    return ix.compras.filter((c) => {
+      if (normal(datos.tiendas.get(c.tienda_id)?.nombre ?? '').includes(t)) return true
+      if (c.nota && normal(c.nota).includes(t)) return true
+      return (ix.gastosPorCompra.get(c.id) ?? []).some((g) =>
+        normal(datos.productos.get(g.producto_id)?.nombre ?? '').includes(t) || (g.nota && normal(g.nota).includes(t)))
+    })
+  }, [q, ix])
+
+  const grupos = useMemo(() => {
+    const m = new Map<string, typeof filtradas>()
+    for (const c of filtradas.slice(0, cuantas)) {
+      const k = dia(c.fecha)
+      m.set(k, [...(m.get(k) ?? []), c])
+    }
+    return [...m.entries()]
+  }, [filtradas, cuantas])
+
+  return (
+    <>
+      <Barra titulo="Compras">
+        <Link to="/lista" className="icono-btn" aria-label="Lista de mercado">📝</Link>
+      </Barra>
+      <div className="contenido">
+        <div className="buscar">
+          <input className="entrada" placeholder="Buscar tienda o producto" value={q} onChange={(e) => { setQ(e.target.value); setCuantas(PAGINA) }} />
+        </div>
+        {grupos.map(([d, compras]) => (
+          <div key={d}>
+            <div className="seccion">
+              <span>{fechaLarga(compras[0].fecha)}</span>
+              <span>{pesos(compras.reduce((s, c) => s + (ix.totalCompra.get(c.id) ?? 0), 0))}</span>
+            </div>
+            <div className="lista">
+              {compras.map((c) => {
+                const t = datos.tiendas.get(c.tienda_id)
+                const lineas = ix.gastosPorCompra.get(c.id) ?? []
+                const total = ix.totalCompra.get(c.id) ?? 0
+                const dif = c.total_factura != null ? Math.round((c.total_factura - total) * 100) / 100 : null
+                const resumen = lineas.length === 1
+                  ? datos.productos.get(lineas[0].producto_id)?.nombre
+                  : `${lineas.length} productos`
+                return (
+                  <Link key={c.id} to={`/compras/${c.id}`} className="fila">
+                    <Foto ruta={t?.imagen} tam={44} emoji="🏪" />
+                    <div className="cuerpo">
+                      <div className="titulo">{t?.nombre ?? 'Tienda'}</div>
+                      <div className="sub">{hora(c.fecha)} · {resumen} · {datos.billeteras.get(c.billetera_id)?.nombre}</div>
+                    </div>
+                    <div>
+                      <div className="monto">{pesos(total)}</div>
+                      {dif !== null && (
+                        <div style={{ textAlign: 'right' }}>
+                          <span className={`chip ${dif === 0 ? 'ok' : 'alerta'}`}>{dif === 0 ? '✓ cuadra' : `Dif. ${pesos(dif)}`}</span>
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+        {!filtradas.length && <div className="vacio">{q ? 'Sin resultados' : 'Aún no hay compras'}</div>}
+        {filtradas.length > cuantas && (
+          <button className="btn sec bloque" onClick={() => setCuantas(cuantas + PAGINA * 2)}>Ver más</button>
+        )}
+      </div>
+      <button className="fab" aria-label="Nueva compra" onClick={() => nav('/compras/nueva')}>＋</button>
+    </>
+  )
+}
