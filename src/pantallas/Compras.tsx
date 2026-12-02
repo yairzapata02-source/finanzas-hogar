@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Barra, Foto } from '../componentes'
+import { Barra, EMOJI_TIPO, Foto } from '../componentes'
 import { useIndices } from '../lib/calculos'
 import { datos } from '../lib/store'
 import { dia, fechaLarga, hora, normal, pesos } from '../lib/formato'
@@ -51,6 +51,7 @@ export default function Compras() {
             <div className="lista">
               {compras.map((c) => {
                 const t = datos.tiendas.get(c.tienda_id)
+                const b = datos.billeteras.get(c.billetera_id)
                 const lineas = ix.gastosPorCompra.get(c.id) ?? []
                 const total = ix.totalCompra.get(c.id) ?? 0
                 const dif = c.total_factura != null ? Math.round((c.total_factura - total) * 100) / 100 : null
@@ -62,9 +63,10 @@ export default function Compras() {
                     <Foto ruta={t?.imagen} tam={44} iniciales={t?.nombre ?? '?'} />
                     <div className="cuerpo">
                       <div className="titulo">{t?.nombre ?? 'Tienda'}</div>
-                      <div className="sub">{hora(c.fecha)} · {resumen} · {datos.billeteras.get(c.billetera_id)?.nombre}</div>
+                      <div className="sub">{hora(c.fecha)} · {resumen} · {b?.nombre}</div>
                     </div>
-                    <div>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3 }}>
+                      {b && <Foto ruta={b.imagen} tam={26} emoji={EMOJI_TIPO[b.tipo]} alt={b.nombre} />}
                       <div className="monto">{pesos(total)}</div>
                       {dif !== null && (
                         <div style={{ textAlign: 'right' }}>
