@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Barra, BotonFoto, CampoPesos, Escaner, Foto, Hoja, SelectorProducto } from '../componentes'
+import { Barra, BotonFoto, CampoPesos, EMOJI_TIPO, Escaner, Foto, Hoja, SelectorProducto } from '../componentes'
 import { FormProducto } from '../FormProducto'
 import { FormTienda } from './Tiendas'
 import { useIndices } from '../lib/calculos'
@@ -80,6 +80,7 @@ export default function CompraForm() {
   const tiendas = useMemo(() => vivos('tiendas').sort((a, b) => (ix.vecesTienda.get(b.id) ?? 0) - (ix.vecesTienda.get(a.id) ?? 0)), [ix])
   const billeteras = vivos('billeteras').filter((b) => b.activa || b.id === f.billetera_id).sort((a, b) => a.orden - b.orden)
 
+  const billeteraPago = f.billetera_id ? datos.billeteras.get(f.billetera_id) : undefined
   const subtotal = (l: Linea) => (leerCantidad(l.cantidad) ?? 0) * (leerPesos(l.precio) ?? 0)
   const total = Math.round(f.lineas.reduce((s, l) => s + subtotal(l), 0) * 100) / 100
   const dif = f.total_factura != null ? Math.round((f.total_factura - total) * 100) / 100 : null
@@ -224,6 +225,18 @@ export default function CompraForm() {
 
         <div className="totales">
           <div className="tarjeta" style={{ marginBottom: 8 }}>
+            {billeteraPago && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingBottom: 10, marginBottom: 10, borderBottom: '1px solid var(--borde)' }}>
+                <Foto ruta={billeteraPago.imagen} tam={44} emoji={EMOJI_TIPO[billeteraPago.tipo]} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="suave" style={{ fontSize: '0.78rem' }}>Pagado con</div>
+                  <div style={{ fontWeight: 600 }}>{billeteraPago.nombre}</div>
+                </div>
+                <div style={{ textAlign: 'right', fontSize: '0.8rem' }} className="suave">
+                  Saldo<br /><b className={(ix.saldo.get(billeteraPago.id) ?? 0) < 0 ? 'neg' : ''}>{pesos(ix.saldo.get(billeteraPago.id) ?? 0)}</b>
+                </div>
+              </div>
+            )}
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem' }}>
               <b>Total</b><b>{pesos(total)}</b>
             </div>
