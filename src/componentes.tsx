@@ -32,7 +32,22 @@ function IndicadorSync() {
 }
 
 // ------------------------------------------------------------------ Foto
-export function Foto({ ruta, tam = 48, alt = '', emoji = '🧾' }: { ruta?: string | null; tam?: number; alt?: string; emoji?: string }) {
+const COLORES = ['#1f6f5c', '#2c6fbb', '#8e44ad', '#c0392b', '#b7791f', '#16a085', '#d35400', '#34495e', '#7f8c8d', '#27ae60']
+
+/** Círculo con iniciales y un color fijo según el nombre (cuando no hay foto). */
+function Iniciales({ texto, tam }: { texto: string; tam: number }) {
+  const palabras = texto.replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean)
+  const ini = (palabras.length > 1 ? palabras[0][0] + palabras[1][0] : (palabras[0] ?? '?').slice(0, 2)).toUpperCase()
+  let h = 0
+  for (const c of texto) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return (
+    <div className="foto" style={{ width: tam, height: tam, background: COLORES[h % COLORES.length], color: '#fff', fontWeight: 700, fontSize: tam * 0.36 }}>
+      {ini}
+    </div>
+  )
+}
+
+export function Foto({ ruta, tam = 48, alt = '', emoji = '🧾', iniciales }: { ruta?: string | null; tam?: number; alt?: string; emoji?: string; iniciales?: string }) {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
     let vivo = true
@@ -40,6 +55,7 @@ export function Foto({ ruta, tam = 48, alt = '', emoji = '🧾' }: { ruta?: stri
     if (esRutaImagen(ruta)) void urlImagen(ruta).then((u) => vivo && setUrl(u))
     return () => { vivo = false }
   }, [ruta])
+  if (!url && iniciales) return <Iniciales texto={iniciales} tam={tam} />
   return (
     <div className="foto" style={{ width: tam, height: tam, fontSize: tam * 0.5 }}>
       {url ? <img src={url} alt={alt} loading="lazy" /> : emoji}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Barra, BotonFoto, CampoPesos, Escaner, Foto, Hoja, SelectorProducto } from '../componentes'
 import { FormProducto } from '../FormProducto'
+import { FormTienda } from './Tiendas'
 import { useIndices } from '../lib/calculos'
 import { datos, eliminar, guardarVarios, vivos } from '../lib/store'
 import { aInputFecha, deInputFecha, leerCantidad, leerPesos, numero, pesos } from '../lib/formato'
@@ -54,6 +55,7 @@ export default function CompraForm() {
   const [msgEscaner, setMsgEscaner] = useState<string | null>(null)
   const [leidos, setLeidos] = useState(0)
   const [crearCodigo, setCrearCodigo] = useState<string | null>(null)
+  const [nuevaTienda, setNuevaTienda] = useState(false)
 
   const alEscanear = (codigo: string) => {
     const p = vivos('productos').find((x) => x.codigo_barras === codigo)
@@ -158,9 +160,10 @@ export default function CompraForm() {
       <div className="contenido">
         <div className="tarjeta">
           <label className="campo"><span>Tienda</span>
-            <select value={f.tienda_id} onChange={(e) => setF({ ...f, tienda_id: e.target.value })}>
+            <select value={f.tienda_id} onChange={(e) => e.target.value === '__nueva' ? setNuevaTienda(true) : setF({ ...f, tienda_id: e.target.value })}>
               <option value="">Elegir…</option>
               {tiendas.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+              <option value="__nueva">＋ Nueva tienda…</option>
             </select>
           </label>
           <div className="dos">
@@ -242,6 +245,11 @@ export default function CompraForm() {
       {escaneando && (
         <Escaner continuo mensaje={msgEscaner} conteo={leidos} onCodigo={alEscanear}
           onCerrar={() => setEscaneando(false)} />
+      )}
+      {nuevaTienda && (
+        <Hoja titulo="Nueva tienda" onCerrar={() => setNuevaTienda(false)}>
+          <FormTienda onGuardado={(tid) => { setNuevaTienda(false); setF((x) => ({ ...x, tienda_id: tid })) }} />
+        </Hoja>
       )}
       {crearCodigo && (
         <Hoja titulo="Producto nuevo" onCerrar={() => { setCrearCodigo(null); setEscaneando(true) }}>

@@ -25,6 +25,7 @@ export default function Mas() {
           <Link to="/guia" className="fila"><span style={{ fontSize: 24 }}>📖</span><div className="cuerpo"><div className="titulo">Cómo se usa</div><div className="sub">Guía rápida de cada función</div></div>›</Link>
           <Link to="/recetas" className="fila"><span style={{ fontSize: 24 }}>🍲</span><div className="cuerpo"><div className="titulo">Recetas</div><div className="sub">¿Qué cocino hoy?, costo por plato y modo cocina</div></div>›</Link>
           <Link to="/productos" className="fila"><span style={{ fontSize: 24 }}>📦</span><div className="cuerpo"><div className="titulo">Productos</div><div className="sub">Catálogo, códigos de barras e historial de precios</div></div>›</Link>
+          <Link to="/tiendas" className="fila"><span style={{ fontSize: 24 }}>🏪</span><div className="cuerpo"><div className="titulo">Tiendas</div><div className="sub">Crear tiendas y ponerles foto o logo</div></div>›</Link>
           <Link to="/lista" className="fila"><span style={{ fontSize: 24 }}>📝</span><div className="cuerpo"><div className="titulo">Lista de mercado</div><div className="sub">{pendientesLista ? `${pendientesLista} por comprar` : 'Con sugerencias según lo que compran'}</div></div>›</Link>
         </div>
 

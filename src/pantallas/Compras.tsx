@@ -59,7 +59,7 @@ export default function Compras() {
                   : `${lineas.length} productos`
                 return (
                   <Link key={c.id} to={`/compras/${c.id}`} className="fila">
-                    <Foto ruta={t?.imagen} tam={44} emoji="🏪" />
+                    <Foto ruta={t?.imagen} tam={44} iniciales={t?.nombre ?? '?'} />
                     <div className="cuerpo">
                       <div className="titulo">{t?.nombre ?? 'Tienda'}</div>
                       <div className="sub">{hora(c.fecha)} · {resumen} · {datos.billeteras.get(c.billetera_id)?.nombre}</div>
