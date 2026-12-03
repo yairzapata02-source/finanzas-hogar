@@ -37,6 +37,7 @@ function pagoDe(p: Programado, periodo: string): Compra | undefined {
 export default function Programados() {
   const ix = useIndices()
   const [editar, setEditar] = useState<Programado | 'nuevo' | null>(null)
+  const [soloMes, setSoloMes] = useState(true)
   const [pagar, setPagar] = useState<{ p: Programado; periodo: string } | null>(null)
 
   const filas = useMemo(() => vivos('programados').filter((p) => p.activo).map((p) => {
@@ -50,6 +51,8 @@ export default function Programados() {
   const inactivos = vivos('programados').filter((p) => !p.activo)
 
   const pendientes = filas.filter((f) => f.estado === 0)
+  // Del mes: lo pendiente (incluye lo vencido) y lo pagado de este mes
+  const visibles = soloMes ? filas.filter((f) => f.estado === 0 || (f.estado === 2 && indiceMes(f.periodo) === hoyMes())) : filas
   const porPagar = pendientes.reduce((s, f) => s + (f.p.monto ?? 0), 0)
 
   const marcar = async (f: (typeof filas)[number]) => {
@@ -73,20 +76,27 @@ export default function Programados() {
           <div className="cifra"><div className="et">Por pagar</div><div className="val">{pesos(porPagar)}</div>
             {pendientes.some((f) => f.p.monto == null) && <div className="ayuda">+ los de monto variable</div>}</div>
         </div>
+        {filas.length > 0 && (
+          <div className="segmentos">
+            <button className={soloMes ? 'activo' : ''} onClick={() => setSoloMes(true)}>Este mes</button>
+            <button className={!soloMes ? 'activo' : ''} onClick={() => setSoloMes(false)}>Todos ({filas.length})</button>
+          </div>
+        )}
+        {filas.length > 0 && !visibles.length && <div className="vacio">Nada pendiente este mes 🎉</div>}
         {!filas.length && (
           <div className="vacio">Agrega con ＋ los gastos que se repiten: arriendo, servicios, SOAT, impuestos… Al marcarlos ✓ quedan registrados como gasto.</div>
         )}
-        {filas.length > 0 && (
+        {visibles.length > 0 && (
           <div className="lista">
-            {filas.map((f) => {
-              const t = datos.tiendas.get(f.p.tienda_id)
+            {visibles.map((f) => {
+              const pr = datos.productos.get(f.p.producto_id)
               const atrasado = !f.pago && f.fecha.getTime() < Date.now()
               const monto = f.pago ? ix.totalCompra.get(f.pago.id) ?? 0 : f.p.monto
               return (
                 <div key={f.p.id} className="fila" data-estado={f.estado} style={{ cursor: 'pointer' }} onClick={() => setEditar(f.p)}>
                   <button className={`marca${f.pago ? ' hecha' : ''}`} aria-label={f.pago ? 'Deshacer pago' : 'Marcar pagado'}
                     onClick={(e) => { e.stopPropagation(); void marcar(f) }}>{f.pago ? '✓' : ''}</button>
-                  <Foto ruta={t?.imagen} tam={36} iniciales={t?.nombre ?? f.p.nombre} />
+                  <Foto ruta={pr?.imagen} tam={36} iniciales={f.p.nombre} />
                   <div className="cuerpo">
                     <div className="titulo" style={f.pago ? { textDecoration: 'line-through', opacity: 0.6 } : undefined}>{f.p.nombre}</div>
                     <div className={`sub${atrasado ? ' neg' : ''}`}>
