@@ -29,6 +29,13 @@ const frecuenciaTxt = (p: Programado) => {
   return `${FRECUENCIAS.find(([n]) => n === p.cada_meses)?.[1] ?? ''}, el día ${p.dia}`
 }
 
+/** Monto variable: se estima con el último pago de este programado (o, si no hay, el último precio del concepto). */
+function estimado(p: Programado, ix: ReturnType<typeof useIndices>): number | null {
+  const ultimo = ix.compras.find((c) => c.programado_id === p.id) // compras va de la más reciente a la más vieja
+  if (ultimo) return ix.totalCompra.get(ultimo.id) ?? null
+  return ix.ultimoPrecio.get(p.producto_id)?.precio ?? null
+}
+
 function pagoDe(p: Programado, periodo: string): Compra | undefined {
   return vivos('compras').find((c) => c.programado_id === p.id && c.programado_periodo === periodo)
 }
@@ -53,7 +60,7 @@ export default function Programados() {
   const pendientes = filas.filter((f) => f.estado === 0)
   // Del mes: lo pendiente (incluye lo vencido) y lo pagado de este mes
   const visibles = soloMes ? filas.filter((f) => f.estado === 0 || (f.estado === 2 && indiceMes(f.periodo) === hoyMes())) : filas
-  const porPagar = pendientes.reduce((s, f) => s + (f.p.monto ?? 0), 0)
+  const porPagar = pendientes.reduce((s, f) => s + (f.p.monto ?? estimado(f.p, ix) ?? 0), 0)
 
   const marcar = async (f: (typeof filas)[number]) => {
     if (f.pago) {
@@ -74,7 +81,7 @@ export default function Programados() {
         <div className="cifras">
           <div className="cifra"><div className="et">Pendientes este mes</div><div className="val">{pendientes.length}</div></div>
           <div className="cifra"><div className="et">Por pagar</div><div className="val">{pesos(porPagar)}</div>
-            {pendientes.some((f) => f.p.monto == null) && <div className="ayuda">+ los de monto variable</div>}</div>
+            {pendientes.some((f) => f.p.monto == null) && <div className="ayuda">incluye estimados (≈)</div>}</div>
         </div>
         {filas.length > 0 && (
           <div className="segmentos">
@@ -104,7 +111,12 @@ export default function Programados() {
                         : `${atrasado ? 'Venció' : f.estado === 1 ? 'Próximo:' : 'Vence'} ${fechaCorta(f.fecha.toISOString())} · ${frecuenciaTxt(f.p)}`}
                     </div>
                   </div>
-                  <div className="monto">{monto != null ? pesos(monto) : <span className="suave">variable</span>}</div>
+                  <div className="monto">{monto != null ? pesos(monto) : (() => {
+                    const e = estimado(f.p, ix)
+                    return e != null
+                      ? <><span className="suave">≈ </span>{pesos(e)}<div className="suave" style={{ fontSize: '0.7rem', fontWeight: 400 }}>último pago</div></>
+                      : <span className="suave">variable</span>
+                  })()}</div>
                 </div>
               )
             })}
@@ -117,7 +129,7 @@ export default function Programados() {
               {inactivos.map((p) => (
                 <div key={p.id} className="fila" style={{ cursor: 'pointer', opacity: 0.6 }} onClick={() => setEditar(p)}>
                   <div className="cuerpo"><div className="titulo">{p.nombre}</div><div className="sub">{frecuenciaTxt(p)}</div></div>
-                  <div className="monto">{p.monto != null ? pesos(p.monto) : 'variable'}</div>
+                  <div className="monto">{p.monto != null ? pesos(p.monto) : estimado(p, ix) != null ? `≈ ${pesos(estimado(p, ix)!)}` : 'variable'}</div>
                 </div>
               ))}
             </div>
@@ -148,7 +160,7 @@ async function registrarPago(p: Programado, periodo: string, monto: number, bill
 /** Pago con monto variable o con otra billetera. */
 function Pagar({ p, periodo, onCerrar }: { p: Programado; periodo: string; onCerrar: () => void }) {
   const ix = useIndices()
-  const [monto, setMonto] = useState<number | null>(p.monto ?? ix.ultimoPrecio.get(p.producto_id)?.precio ?? null)
+  const [monto, setMonto] = useState<number | null>(p.monto ?? estimado(p, ix))
   const [billetera, setBilletera] = useState(p.billetera_id && datos.billeteras.get(p.billetera_id)?.activa ? p.billetera_id : '')
   const [error, setError] = useState<string | null>(null)
   const ok = async () => {
