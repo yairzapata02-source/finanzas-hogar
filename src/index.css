@@ -113,6 +113,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--verde); out
   background: var(--fondo); width: 100%; max-width: 640px; max-height: 92dvh; border-radius: 18px 18px 0 0;
   display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom);
 }
+.velo.arriba { align-items: flex-start; }
+.velo.arriba .hoja { height: 100dvh; max-height: 100dvh; border-radius: 0; padding-top: env(safe-area-inset-top); }
 .hoja-cab { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; }
 .hoja-cab h2 { margin: 0; font-size: 1.1rem; flex: 1; }
 .hoja-cuerpo { overflow-y: auto; padding: 0 14px 14px; }

@@ -104,14 +104,15 @@ export function IconoBilletera({ tam = '1em' }: { tam?: number | string }) {
 }
 
 // ------------------------------------------------------------------ Hoja inferior
-export function Hoja({ titulo, onCerrar, children, acciones }: { titulo: string; onCerrar: () => void; children: ReactNode; acciones?: ReactNode }) {
+/** Hoja inferior. arriba: ocupa la pantalla con el contenido arriba (buscadores: el teclado no tapa los resultados). */
+export function Hoja({ titulo, onCerrar, children, acciones, arriba }: { titulo: string; onCerrar: () => void; children: ReactNode; acciones?: ReactNode; arriba?: boolean }) {
   useEffect(() => {
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = prev }
   }, [])
   return (
-    <div className="velo" onClick={onCerrar}>
+    <div className={`velo${arriba ? ' arriba' : ''}`} onClick={onCerrar}>
       <div className="hoja" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={titulo}>
         <div className="hoja-cab">
           <h2>{titulo}</h2>
@@ -271,7 +272,7 @@ export function SelectorProducto({ onElegir, onCerrar, titulo = 'Agregar product
   }
 
   return (
-    <Hoja titulo={titulo} onCerrar={onCerrar}>
+    <Hoja titulo={titulo} onCerrar={onCerrar} arriba>
       <div style={{ display: 'flex', gap: 8 }}>
         <div className="buscar" style={{ flex: 1 }}>
           <input className="entrada" placeholder="Buscar por nombre o código" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
