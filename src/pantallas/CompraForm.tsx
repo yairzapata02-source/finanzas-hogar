@@ -237,7 +237,6 @@ export default function CompraForm() {
                     <input inputMode="decimal" aria-label="Cantidad" value={l.cantidad} onChange={(e) => cambiarLinea(l.clave, { cantidad: e.target.value })} />
                     <span className="suave">{u} ×</span>
                     <input className="precio" inputMode="decimal" aria-label="Precio" placeholder="Precio" value={l.precio} onChange={(e) => cambiarLinea(l.clave, { precio: e.target.value })} />
-                    {leerPesos(l.precio) != null && <span className="suave" style={{ fontSize: '0.8rem' }}>{pesos(leerPesos(l.precio)!)}</span>}
                   </div>
                 </div>
               )
