@@ -59,10 +59,12 @@ export interface Compra extends Base {
 
 /** Gasto que se repite cada cierto número de meses (arriendo, SOAT…). */
 export interface Programado extends Base {
+  tipo?: 'gasto' | 'ahorro' // ahorro: al marcarlo se registra una transferencia billetera_id → destino_id
   nombre: string
-  producto_id: string
-  tienda_id: string
+  producto_id?: string | null // solo gasto
+  tienda_id?: string | null // solo gasto
   billetera_id?: string | null
+  destino_id?: string | null // solo ahorro
   monto?: number | null // vacío = variable
   cada_meses: number
   mes_inicio: string // AAAA-MM-DD
@@ -100,6 +102,8 @@ export interface Transferencia extends Base {
   destino_id: string
   monto: number
   nota?: string | null
+  programado_id?: string | null
+  programado_periodo?: string | null // AAAA-MM de la cuota que paga
 }
 
 export interface Cobro extends Base {

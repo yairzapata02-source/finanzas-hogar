@@ -46,6 +46,9 @@ export default function Guia() {
         <Tema icono="📅" titulo="Gastos programados (arriendo, SOAT…)">
           En <b>Más → Gastos programados</b> toca <b>＋</b> y elige el concepto (ej. <i>Arriendo</i>): la app llena sola a quién se le paga, el monto y la billetera según la última vez. Elige la frecuencia (cada mes, cada año…) y el día. Cuando pagues, toca el círculo <b>✓</b>: queda registrado como gasto con la fecha de hoy. Si el monto cambia cada vez (servicios), deja el monto vacío y la app te lo pregunta al marcarlo. Tocar de nuevo el ✓ deshace el pago.
         </Tema>
+        <Tema icono="🐷" titulo="Ahorros programados">
+          En <b>Más → Ahorros programados</b> toca <b>＋</b>, ponle nombre (ej. <i>Ahorro del mes</i>), elige de qué billetera <b>sale</b> la plata, a cuál <b>va</b>, el monto y la frecuencia. Cuando separes la plata, toca el círculo <b>✓</b>: queda registrada la <b>transferencia</b> entre las dos billeteras. Funciona igual que los gastos programados: el ✓ se reinicia en la siguiente cuota y si el monto cambia, la app te propone el último.
+        </Tema>
         <Tema icono="📊" titulo="Resumen y presupuestos">
           En <b>Resumen</b> ves el mes: gastos del hogar, ingresos y balance, comparado con el mes anterior. Toca una categoría para ver en qué se fue la plata y para ponerle un <b>presupuesto mensual</b>: la barra se pone amarilla al 85 % y roja si se pasa.
           <p className="ayuda">Con <b>Por día</b> ves qué días se compró y cuánto; elige una categoría (ej. Mercado) para ver solo esos días, y toca un día para ver sus compras.</p>

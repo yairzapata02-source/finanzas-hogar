@@ -104,6 +104,7 @@ export default function App() {
           <Route path="/categorias" element={<Categorias />} />
           <Route path="/categorias/:id" element={<CategoriaDetalle />} />
           <Route path="/programados" element={<Programados />} />
+          <Route path="/ahorros" element={<Programados key="ahorro" tipo="ahorro" />} />
           <Route path="*" element={<Navigate to="/compras" replace />} />
         </Routes>
       </div>
@@ -117,7 +118,7 @@ const SECCIONES: [string, string[]][] = [
   ['/compras', ['/compras']],
   ['/billeteras', ['/billeteras', '/movimiento']],
   ['/resumen', ['/resumen']],
-  ['/mas', ['/mas', '/tiendas', '/categorias', '/productos', '/lista', '/recetas', '/guia', '/programados']],
+  ['/mas', ['/mas', '/tiendas', '/categorias', '/productos', '/lista', '/recetas', '/guia', '/programados', '/ahorros']],
 ]
 
 function MenuInferior() {
