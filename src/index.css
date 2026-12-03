@@ -128,7 +128,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--verde); out
 .panel-escaner input { width: 100%; }
 
 /* ---------- Resúmenes ---------- */
-.cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.cifras { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
 .cifra { background: var(--tarjeta); border-radius: var(--radio); padding: 12px 14px; }
 .cifra .et { font-size: 0.78rem; color: var(--suave); font-weight: 600; }
 .cifra .val { font-size: 1.2rem; font-weight: 700; margin-top: 2px; }

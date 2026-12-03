@@ -136,10 +136,13 @@ export default function Programados({ tipo = 'gasto' }: { tipo?: Tipo }) {
         <div className="cifras">
           <div className="cifra">
             <div className="et">Billetera</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+            {/* El nombre se ve como texto (baja de renglón si es largo); el select invisible encima recibe el toque */}
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
               {bSel && <Foto ruta={bSel.imagen} tam={26} emoji={EMOJI_TIPO[bSel.tipo]} />}
-              <select value={billetera} onChange={(e) => setBilletera(e.target.value)}
-                style={{ flex: 1, minWidth: 0, fontWeight: 600, border: 0, background: 'transparent', padding: 0, fontSize: '1rem' }}>
+              <span style={{ flex: 1, minWidth: 0, fontWeight: 600, overflowWrap: 'anywhere', lineHeight: 1.25 }}>{bSel?.nombre ?? 'Todas'}</span>
+              <span className="suave" aria-hidden="true">▾</span>
+              <select value={billetera} onChange={(e) => setBilletera(e.target.value)} aria-label="Filtrar por billetera"
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}>
                 <option value="">Todas</option>
                 {billeterasUsadas.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
               </select>
