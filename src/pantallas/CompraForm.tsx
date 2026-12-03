@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Barra, BotonFoto, CampoPesos, EMOJI_TIPO, Escaner, Foto, Hoja, SelectorProducto } from '../componentes'
+import { Barra, CampoPesos, EMOJI_TIPO, Escaner, Foto, Hoja, SelectorProducto } from '../componentes'
 import { FormProducto } from '../FormProducto'
 import { FormTienda } from './Tiendas'
 import { useIndices } from '../lib/calculos'
@@ -22,7 +22,6 @@ interface Borrador {
   billetera_id: string
   total_factura: number | null
   nota: string
-  foto_recibo: string | null
   lineas: Linea[]
 }
 
@@ -39,7 +38,7 @@ export default function CompraForm() {
     if (existente) {
       return {
         fecha: existente.fecha, tienda_id: existente.tienda_id, billetera_id: existente.billetera_id,
-        total_factura: existente.total_factura ?? null, nota: existente.nota ?? '', foto_recibo: existente.foto_recibo ?? null,
+        total_factura: existente.total_factura ?? null, nota: existente.nota ?? '',
         lineas: (ix.gastosPorCompra.get(existente.id) ?? []).map((g) => ({
           id: g.id, clave: g.id, producto_id: g.producto_id, cantidad: txtNum(g.cantidad), precio: txtNum(g.precio_unitario), nota: g.nota ?? '',
         })),
@@ -47,29 +46,16 @@ export default function CompraForm() {
     }
     const b = localStorage.getItem(CLAVE_BORRADOR)
     if (b) return JSON.parse(b) as Borrador
-    return { fecha: new Date().toISOString(), tienda_id: '', billetera_id: ix.ultimaBilletera ?? '', total_factura: null, nota: '', foto_recibo: null, lineas: [] }
+    // Tienda y billetera se llenan solas con el primer producto
+    return { fecha: new Date().toISOString(), tienda_id: '', billetera_id: '', total_factura: null, nota: '', lineas: [] }
   })
   const [elegir, setElegir] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [escaneando, setEscaneando] = useState(false)
-  const [msgEscaner, setMsgEscaner] = useState<string | null>(null)
   const [leidos, setLeidos] = useState(0)
+  const [ultimaLeida, setUltimaLeida] = useState<string | null>(null) // clave de la línea
   const [crearCodigo, setCrearCodigo] = useState<string | null>(null)
   const [nuevaTienda, setNuevaTienda] = useState(false)
-
-  const alEscanear = (codigo: string) => {
-    const p = vivos('productos').find((x) => x.codigo_barras === codigo)
-    if (!p) {
-      // Código nuevo: se cierra la cámara para crear el producto y luego se vuelve a abrir
-      setEscaneando(false)
-      setCrearCodigo(codigo)
-      return
-    }
-    agregar(p)
-    setLeidos((n) => n + 1)
-    const precio = ix.ultimoPrecio.get(p.id)?.precio
-    setMsgEscaner(`✓ ${p.nombre}${precio != null ? ` · ${pesos(precio)}` : ' · sin precio'}`)
-  }
   const borradas = useMemo(() => new Set<string>(), [])
 
   // Borrador automático (solo compras nuevas)
@@ -88,20 +74,39 @@ export default function CompraForm() {
   const cambiarLinea = (clave: string, cambios: Partial<Linea>) =>
     setF((x) => ({ ...x, lineas: x.lineas.map((l) => (l.clave === clave ? { ...l, ...cambios } : l)) }))
 
-  const agregar = (p: Producto) => {
+  /** Agrega un producto al final (orden de registro) y devuelve la clave de su línea. */
+  const agregar = (p: Producto, precioDado?: number | null): string => {
     setElegir(false)
-    setF((x) => {
-      const ya = x.lineas.find((l) => l.producto_id === p.id)
-      if (ya && p.unidad === 'und') {
-        return { ...x, lineas: x.lineas.map((l) => (l === ya ? { ...l, cantidad: txtNum((leerCantidad(l.cantidad) ?? 0) + 1) } : l)) }
-      }
-      // Precio: el último pagado en esta misma tienda, si no, el último en cualquiera
-      const enTienda = x.tienda_id && ix.compras.find((c) => c.tienda_id === x.tienda_id && ix.gastosPorCompra.get(c.id)?.some((g) => g.producto_id === p.id))
-      const g = enTienda ? ix.gastosPorCompra.get(enTienda.id)!.find((g2) => g2.producto_id === p.id) : undefined
-      const precio = g?.precio_unitario ?? ix.ultimoPrecio.get(p.id)?.precio
-      const nueva: Linea = { clave: crypto.randomUUID(), producto_id: p.id, cantidad: '1', precio: precio != null ? txtNum(precio) : '', nota: '' }
-      return { ...x, lineas: [nueva, ...x.lineas] }
-    })
+    const x = f
+    const ya = x.lineas.find((l) => l.producto_id === p.id)
+    if (ya && p.unidad === 'und') {
+      setF({ ...x, lineas: x.lineas.map((l) => (l === ya ? { ...l, cantidad: txtNum((leerCantidad(l.cantidad) ?? 0) + 1) } : l)) })
+      return ya.clave
+    }
+    // Primer producto: tienda y billetera de la última vez que se compró (solo si están vacías)
+    const ult = ix.ultimoPrecio.get(p.id)
+    const primero = !x.lineas.length && ult
+    const tienda_id = x.tienda_id || (primero ? ult.tienda_id : '')
+    const billetera_id = x.billetera_id || (primero && datos.billeteras.get(ult.billetera_id)?.activa ? ult.billetera_id : '')
+    // Precio: el último pagado en esta misma tienda, si no, el último en cualquiera
+    const enTienda = tienda_id && ix.compras.find((c) => c.tienda_id === tienda_id && ix.gastosPorCompra.get(c.id)?.some((g) => g.producto_id === p.id))
+    const g = enTienda ? ix.gastosPorCompra.get(enTienda.id)!.find((g2) => g2.producto_id === p.id) : undefined
+    const precio = precioDado ?? g?.precio_unitario ?? ult?.precio
+    const nueva: Linea = { clave: crypto.randomUUID(), producto_id: p.id, cantidad: '1', precio: precio != null ? txtNum(precio) : '', nota: '' }
+    setF({ ...x, tienda_id, billetera_id, lineas: [...x.lineas, nueva] })
+    return nueva.clave
+  }
+
+  const alEscanear = (codigo: string) => {
+    const p = vivos('productos').find((x) => x.codigo_barras === codigo)
+    if (!p) {
+      // Código nuevo: se cierra la cámara para crear el producto (con su precio) y luego se vuelve a abrir
+      setEscaneando(false)
+      setCrearCodigo(codigo)
+      return
+    }
+    setUltimaLeida(agregar(p))
+    setLeidos((n) => n + 1)
   }
 
   const quitar = (l: Linea) => {
@@ -111,8 +116,6 @@ export default function CompraForm() {
 
   const guardarCompra = async () => {
     setError(null)
-    if (!f.tienda_id) return setError('Elige la tienda.')
-    if (!f.billetera_id) return setError('Elige con qué se pagó.')
     if (!f.lineas.length) return setError('Agrega al menos un producto.')
     for (const l of f.lineas) {
       const c = leerCantidad(l.cantidad)
@@ -120,14 +123,16 @@ export default function CompraForm() {
       if (!c || c <= 0) return setError(`Revisa la cantidad de ${datos.productos.get(l.producto_id)?.nombre}.`)
       if (p == null || p < 0) return setError(`Falta el precio de ${datos.productos.get(l.producto_id)?.nombre}.`)
     }
+    if (!f.tienda_id) return setError('Elige la tienda.')
+    if (!f.billetera_id) return setError('Elige con qué se pagó.')
     const compraId = existente?.id ?? crypto.randomUUID()
     const productos = new Set(f.lineas.map((l) => l.producto_id))
     const ahora = new Date().toISOString()
     await guardarVarios([
-      { tabla: 'compras', fila: { id: compraId, fecha: f.fecha, tienda_id: f.tienda_id, billetera_id: f.billetera_id, total_factura: f.total_factura, nota: f.nota.trim() || null, foto_recibo: f.foto_recibo } },
-      ...f.lineas.map((l) => ({
+      { tabla: 'compras', fila: { id: compraId, fecha: f.fecha, tienda_id: f.tienda_id, billetera_id: f.billetera_id, total_factura: f.total_factura, nota: f.nota.trim() || null } },
+      ...f.lineas.map((l, i) => ({
         tabla: 'gastos' as const,
-        fila: { id: l.id, compra_id: compraId, producto_id: l.producto_id, cantidad: leerCantidad(l.cantidad)!, precio_unitario: leerPesos(l.precio)!, nota: l.nota.trim() || null },
+        fila: { id: l.id, compra_id: compraId, producto_id: l.producto_id, cantidad: leerCantidad(l.cantidad)!, precio_unitario: leerPesos(l.precio)!, nota: l.nota.trim() || null, orden: i },
       })),
       ...[...borradas].map((gid) => ({ tabla: 'gastos' as const, fila: { id: gid, eliminado_en: ahora } })),
       // Lo que estaba en la lista de mercado queda comprado
@@ -151,48 +156,76 @@ export default function CompraForm() {
     nav(-1)
   }
 
+  // Panel del escáner: el último producto leído, con su precio y cantidad editables
+  const lineaLeida = ultimaLeida ? f.lineas.find((l) => l.clave === ultimaLeida) : undefined
+  const prodLeido = lineaLeida ? datos.productos.get(lineaLeida.producto_id) : undefined
+  const panelEscaner = lineaLeida && prodLeido ? (
+    <div className="panel-escaner">
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 8 }}>
+        <Foto ruta={prodLeido.imagen} tam={40} emoji="📦" />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>✓ {prodLeido.nombre}</div>
+          <div className="suave" style={{ fontSize: '0.8rem' }}>
+            {ix.ultimoPrecio.get(prodLeido.id) ? `Última vez ${pesos(ix.ultimoPrecio.get(prodLeido.id)!.precio)}` : 'Sin precio anterior'}
+          </div>
+        </div>
+        <b>{pesos(subtotal(lineaLeida))}</b>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 8 }}>
+        <label className="campo" style={{ margin: 0 }}><span>Cantidad</span>
+          <input inputMode="decimal" value={lineaLeida.cantidad} onChange={(e) => cambiarLinea(lineaLeida.clave, { cantidad: e.target.value })} />
+        </label>
+        <label className="campo" style={{ margin: 0 }}><span>Precio</span>
+          <input inputMode="decimal" placeholder="Precio" value={lineaLeida.precio} onChange={(e) => cambiarLinea(lineaLeida.clave, { precio: e.target.value })} />
+        </label>
+      </div>
+      <div className="suave" style={{ fontSize: '0.8rem', marginTop: 8, display: 'flex', justifyContent: 'space-between' }}>
+        <span>{f.lineas.length} productos</span><b>Total {pesos(total)}</b>
+      </div>
+    </div>
+  ) : null
+
   return (
     <>
-      <Barra titulo={existente ? 'Compra' : 'Nueva compra'} atras>
+      <Barra titulo={existente ? 'Editar compra' : 'Nueva compra'} atras>
         {existente
           ? <button className="icono-btn" aria-label="Eliminar" onClick={borrarCompra}>🗑</button>
           : <button className="icono-btn" aria-label="Descartar" onClick={descartar}>✕</button>}
       </Barra>
       <div className="contenido">
         <div className="tarjeta">
-          <label className="campo"><span>Tienda</span>
-            <select value={f.tienda_id} onChange={(e) => e.target.value === '__nueva' ? setNuevaTienda(true) : setF({ ...f, tienda_id: e.target.value })}>
-              <option value="">Elegir…</option>
-              {tiendas.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
-              <option value="__nueva">＋ Nueva tienda…</option>
-            </select>
+          <label className="campo"><span>Fecha</span>
+            <input type="datetime-local" value={aInputFecha(f.fecha)} onChange={(e) => e.target.value && setF({ ...f, fecha: deInputFecha(e.target.value) })} />
           </label>
-          <div className="dos">
-            <label className="campo"><span>Pagado con</span>
-              <select value={f.billetera_id} onChange={(e) => setF({ ...f, billetera_id: e.target.value })}>
-                <option value="">Elegir…</option>
-                {billeteras.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
-              </select>
-            </label>
-            <label className="campo"><span>Fecha</span>
-              <input type="datetime-local" value={aInputFecha(f.fecha)} onChange={(e) => e.target.value && setF({ ...f, fecha: deInputFecha(e.target.value) })} />
-            </label>
+          <CampoPesos etiqueta="Total de la factura (para cuadrar)" valor={f.total_factura} onCambio={(n) => setF((x) => ({ ...x, total_factura: n }))} />
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.1rem' }}>
+            <b>Anotado</b><b>{pesos(total)}</b>
           </div>
+          {dif !== null && (
+            <div className={dif === 0 ? 'pos' : 'neg'} style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
+              <span>{dif === 0 ? '✓ Cuadra con la factura' : dif > 0 ? 'Falta anotar' : 'Anotado de más'}</span>
+              {dif !== 0 && <b>{pesos(Math.abs(dif))}</b>}
+            </div>
+          )}
         </div>
 
-        <div className="seccion"><span>Productos ({f.lineas.length})</span></div>
+        <div className="seccion">
+          <span>Productos ({f.lineas.length})</span>
+          <span>{numero(f.lineas.reduce((s, l) => s + (leerCantidad(l.cantidad) ?? 0), 0))} unidades</span>
+        </div>
         <div className="dos" style={{ marginBottom: 10 }}>
-          <button className="btn" onClick={() => { setLeidos(0); setMsgEscaner(null); setEscaneando(true) }}>▥ Escanear</button>
+          <button className="btn" onClick={() => { setLeidos(0); setUltimaLeida(null); setEscaneando(true) }}>▥ Escanear</button>
           <button className="btn sec" onClick={() => setElegir(true)}>🔍 Buscar</button>
         </div>
         {f.lineas.length > 0 && (
           <div className="lista">
-            {f.lineas.map((l) => {
+            {f.lineas.map((l, i) => {
               const p = datos.productos.get(l.producto_id)
               const u = p?.unidad !== 'und' ? p?.unidad : 'und'
               return (
                 <div key={l.clave} className="linea">
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 0 }}>
+                    <span className="suave" style={{ fontSize: '0.75rem', minWidth: 16 }}>{i + 1}</span>
                     <Foto ruta={p?.imagen} tam={36} emoji="📦" />
                     <div className="titulo" style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p?.nombre}</div>
                   </div>
@@ -212,51 +245,40 @@ export default function CompraForm() {
           </div>
         )}
 
+        <div className="seccion"><span>Pago</span></div>
         <div className="tarjeta">
-          <CampoPesos etiqueta="Total de la factura (para cuadrar)" valor={f.total_factura} onCambio={(n) => setF({ ...f, total_factura: n })} />
+          <label className="campo"><span>Tienda</span>
+            <select value={f.tienda_id} onChange={(e) => e.target.value === '__nueva' ? setNuevaTienda(true) : setF({ ...f, tienda_id: e.target.value })}>
+              <option value="">Elegir…</option>
+              {tiendas.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+              <option value="__nueva">＋ Nueva tienda…</option>
+            </select>
+          </label>
+          <label className="campo"><span>Pagado con</span>
+            <select value={f.billetera_id} onChange={(e) => setF({ ...f, billetera_id: e.target.value })}>
+              <option value="">Elegir…</option>
+              {billeteras.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
+            </select>
+          </label>
+          {billeteraPago && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+              <Foto ruta={billeteraPago.imagen} tam={44} emoji={EMOJI_TIPO[billeteraPago.tipo]} />
+              <div style={{ flex: 1, minWidth: 0, fontWeight: 600 }}>{billeteraPago.nombre}</div>
+              <div style={{ textAlign: 'right', fontSize: '0.8rem' }} className="suave">
+                Saldo<br /><b className={(ix.saldo.get(billeteraPago.id) ?? 0) < 0 ? 'neg' : ''}>{pesos(ix.saldo.get(billeteraPago.id) ?? 0)}</b>
+              </div>
+            </div>
+          )}
           <label className="campo"><span>Nota</span>
             <input value={f.nota} onChange={(e) => setF({ ...f, nota: e.target.value })} placeholder="Opcional" />
           </label>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-            {f.foto_recibo && <Foto ruta={f.foto_recibo} tam={56} />}
-            <BotonFoto carpeta="recibos" texto={f.foto_recibo ? '📷 Cambiar recibo' : '📷 Foto del recibo'} alListo={(r) => setF({ ...f, foto_recibo: r })} />
-          </div>
-        </div>
-
-        <div className="totales">
-          <div className="tarjeta" style={{ marginBottom: 8 }}>
-            {billeteraPago && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingBottom: 10, marginBottom: 10, borderBottom: '1px solid var(--borde)' }}>
-                <Foto ruta={billeteraPago.imagen} tam={44} emoji={EMOJI_TIPO[billeteraPago.tipo]} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="suave" style={{ fontSize: '0.78rem' }}>Pagado con</div>
-                  <div style={{ fontWeight: 600 }}>{billeteraPago.nombre}</div>
-                </div>
-                <div style={{ textAlign: 'right', fontSize: '0.8rem' }} className="suave">
-                  Saldo<br /><b className={(ix.saldo.get(billeteraPago.id) ?? 0) < 0 ? 'neg' : ''}>{pesos(ix.saldo.get(billeteraPago.id) ?? 0)}</b>
-                </div>
-              </div>
-            )}
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem' }}>
-              <b>Total</b><b>{pesos(total)}</b>
-            </div>
-            {dif !== null && (
-              <div className={dif === 0 ? 'pos' : 'neg'} style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
-                <span>{dif === 0 ? '✓ Cuadra con la factura' : dif > 0 ? 'Falta anotar' : 'Anotado de más'}</span>
-                {dif !== 0 && <b>{pesos(Math.abs(dif))}</b>}
-              </div>
-            )}
-            <div className="suave" style={{ fontSize: '0.8rem', marginTop: 4 }}>
-              {numero(f.lineas.reduce((s, l) => s + (leerCantidad(l.cantidad) ?? 0), 0))} unidades
-            </div>
-          </div>
           {error && <div className="aviso mal">{error}</div>}
-          <button className="btn bloque" onClick={guardarCompra}>Guardar compra</button>
+          <button className="btn bloque" onClick={guardarCompra}>Guardar compra · {pesos(total)}</button>
         </div>
       </div>
-      {elegir && <SelectorProducto onElegir={agregar} onCerrar={() => setElegir(false)} />}
+      {elegir && <SelectorProducto onElegir={(p) => void agregar(p)} onCerrar={() => setElegir(false)} />}
       {escaneando && (
-        <Escaner continuo mensaje={msgEscaner} conteo={leidos} onCodigo={alEscanear}
+        <Escaner continuo conteo={leidos} onCodigo={alEscanear} panel={panelEscaner}
           onCerrar={() => setEscaneando(false)} />
       )}
       {nuevaTienda && (
@@ -266,11 +288,11 @@ export default function CompraForm() {
       )}
       {crearCodigo && (
         <Hoja titulo="Producto nuevo" onCerrar={() => { setCrearCodigo(null); setEscaneando(true) }}>
-          <div className="aviso alerta">El código {crearCodigo} aún no está en tus productos. Ponle nombre y sigue escaneando.</div>
-          <FormProducto codigo={crearCodigo} onGuardado={(pid) => {
+          <div className="aviso alerta">El código {crearCodigo} aún no está en tus productos. Ponle nombre y precio, y sigue escaneando.</div>
+          <FormProducto codigo={crearCodigo} conPrecio onGuardado={(pid, precio) => {
             const p = datos.productos.get(pid)
             setCrearCodigo(null)
-            if (p) { agregar(p); setLeidos((n) => n + 1); setMsgEscaner(`✓ ${p.nombre} (nuevo) · escribe el precio al terminar`) }
+            if (p) { setUltimaLeida(agregar(p, precio)); setLeidos((n) => n + 1) }
             setEscaneando(true)
           }} />
         </Hoja>

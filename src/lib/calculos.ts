@@ -9,7 +9,7 @@ export interface Indices {
   totalCompra: Map<string, number>
   compras: Compra[] // vivas, más recientes primero
   saldo: Map<string, number>
-  ultimoPrecio: Map<string, { precio: number; cantidad: number; fecha: string; tienda_id: string }>
+  ultimoPrecio: Map<string, { precio: number; cantidad: number; fecha: string; tienda_id: string; billetera_id: string }>
   vecesProducto: Map<string, number>
   vecesTienda: Map<string, number>
   ultimaCompraProducto: Map<string, string> // fecha
@@ -30,6 +30,10 @@ function calcular(): Indices {
     else gastosPorCompra.set(g.compra_id, [g])
     totalCompra.set(g.compra_id, (totalCompra.get(g.compra_id) ?? 0) + (g.total ?? g.cantidad * g.precio_unitario))
   }
+
+  // Las líneas de cada compra, en el orden en que se registraron
+  for (const l of gastosPorCompra.values())
+    l.sort((a, b) => (a.orden ?? 1e9) - (b.orden ?? 1e9) || (a.appsheet_id ?? 1e12) - (b.appsheet_id ?? 1e12) || (a.creado_en ?? "").localeCompare(b.creado_en ?? ""))
 
   const saldo = new Map<string, number>()
   const suma = (id: string, v: number) => saldo.set(id, (saldo.get(id) ?? 0) + v)
@@ -53,7 +57,7 @@ function calcular(): Indices {
     for (const g of gastosPorCompra.get(c.id) ?? []) {
       vecesProducto.set(g.producto_id, (vecesProducto.get(g.producto_id) ?? 0) + 1)
       if (!ultimoPrecio.has(g.producto_id))
-        ultimoPrecio.set(g.producto_id, { precio: g.precio_unitario, cantidad: g.cantidad, fecha: c.fecha, tienda_id: c.tienda_id })
+        ultimoPrecio.set(g.producto_id, { precio: g.precio_unitario, cantidad: g.cantidad, fecha: c.fecha, tienda_id: c.tienda_id, billetera_id: c.billetera_id })
       if (!ultimaCompraProducto.has(g.producto_id)) ultimaCompraProducto.set(g.producto_id, c.fecha)
     }
   }

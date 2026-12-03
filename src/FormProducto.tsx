@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BotonFoto, Escaner, Foto } from './componentes'
+import { BotonFoto, CampoPesos, Escaner, Foto } from './componentes'
 import { datos, guardar, vivos } from './lib/store'
 import type { Producto, Unidad } from './lib/tipos'
 
@@ -7,8 +7,9 @@ const UNIDADES: { v: Unidad; t: string }[] = [
   { v: 'und', t: 'Unidad' }, { v: 'kg', t: 'Kilo' }, { v: 'lb', t: 'Libra' }, { v: 'l', t: 'Litro' },
 ]
 
-export function FormProducto({ producto, codigo, nombre, onGuardado }: {
-  producto?: Producto; codigo?: string; nombre?: string; onGuardado: (id: string) => void
+/** conPrecio: pide también el precio (al crear el producto desde una compra). */
+export function FormProducto({ producto, codigo, nombre, conPrecio, onGuardado }: {
+  producto?: Producto; codigo?: string; nombre?: string; conPrecio?: boolean; onGuardado: (id: string, precio?: number | null) => void
 }) {
   const cats = vivos('categorias').sort((a, b) => a.orden - b.orden)
   const [f, setF] = useState({
@@ -18,6 +19,7 @@ export function FormProducto({ producto, codigo, nombre, onGuardado }: {
     codigo_barras: producto?.codigo_barras ?? codigo ?? '',
     imagen: producto?.imagen ?? null as string | null,
   })
+  const [precio, setPrecio] = useState<number | null>(null)
   const [escanear, setEscanear] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -32,7 +34,7 @@ export function FormProducto({ producto, codigo, nombre, onGuardado }: {
       id: producto?.id, nombre: f.nombre.trim(), categoria_id: f.categoria_id, unidad: f.unidad,
       codigo_barras: cb, imagen: f.imagen, activo: producto?.activo ?? true,
     })
-    onGuardado(id)
+    onGuardado(id, precio)
   }
 
   return (
@@ -63,6 +65,7 @@ export function FormProducto({ producto, codigo, nombre, onGuardado }: {
         </div>
         {producto?.codigo_anterior && <div className="ayuda">Código en AppSheet: {producto.codigo_anterior}</div>}
       </label>
+      {conPrecio && <CampoPesos etiqueta="Precio en esta compra" valor={precio} onCambio={setPrecio} />}
       {error && <div className="aviso mal">{error}</div>}
       <button className="btn bloque">Guardar</button>
       {escanear && <Escaner onCodigo={(c) => { setEscanear(false); setF({ ...f, codigo_barras: c }) }} onCerrar={() => setEscanear(false)} />}

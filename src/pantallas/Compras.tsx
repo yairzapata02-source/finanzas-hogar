@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Barra, EMOJI_TIPO, Foto } from '../componentes'
+import { Barra, EMOJI_TIPO, Foto, Hoja } from '../componentes'
 import { useIndices } from '../lib/calculos'
 import { datos } from '../lib/store'
-import { dia, fechaLarga, hora, normal, pesos } from '../lib/formato'
+import { dia, fechaLarga, hora, normal, numero, pesos } from '../lib/formato'
 
 const PAGINA = 40
 
@@ -12,6 +12,7 @@ export default function Compras() {
   const nav = useNavigate()
   const [q, setQ] = useState('')
   const [cuantas, setCuantas] = useState(PAGINA)
+  const [abierta, setAbierta] = useState<string | null>(null)
 
   const filtradas = useMemo(() => {
     const t = normal(q.trim())
@@ -59,7 +60,7 @@ export default function Compras() {
                   ? datos.productos.get(lineas[0].producto_id)?.nombre
                   : `${lineas.length} productos`
                 return (
-                  <Link key={c.id} to={`/compras/${c.id}`} className="fila">
+                  <div key={c.id} className="fila" role="button" tabIndex={0} style={{ cursor: 'pointer' }} onClick={() => setAbierta(c.id)}>
                     <Foto ruta={t?.imagen} tam={44} iniciales={t?.nombre ?? '?'} />
                     <div className="cuerpo">
                       <div className="titulo">{t?.nombre ?? 'Tienda'}</div>
@@ -74,7 +75,7 @@ export default function Compras() {
                         </div>
                       )}
                     </div>
-                  </Link>
+                  </div>
                 )
               })}
             </div>
@@ -85,7 +86,63 @@ export default function Compras() {
           <button className="btn sec bloque" onClick={() => setCuantas(cuantas + PAGINA * 2)}>Ver más</button>
         )}
       </div>
+      {abierta && <DetalleCompra id={abierta} onCerrar={() => setAbierta(null)} />}
       <button className="fab" aria-label="Nueva compra" onClick={() => nav('/compras/nueva')}>＋</button>
     </>
+  )
+}
+
+/** Drill down de una compra: sus productos en el orden en que se registraron. */
+function DetalleCompra({ id, onCerrar }: { id: string; onCerrar: () => void }) {
+  const ix = useIndices()
+  const nav = useNavigate()
+  const c = datos.compras.get(id)
+  if (!c) return null
+  const t = datos.tiendas.get(c.tienda_id)
+  const b = datos.billeteras.get(c.billetera_id)
+  const lineas = ix.gastosPorCompra.get(c.id) ?? []
+  const total = ix.totalCompra.get(c.id) ?? 0
+  const dif = c.total_factura != null ? Math.round((c.total_factura - total) * 100) / 100 : null
+  return (
+    <Hoja titulo={t?.nombre ?? 'Compra'} onCerrar={onCerrar}>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}>
+        <Foto ruta={t?.imagen} tam={52} iniciales={t?.nombre ?? '?'} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 700 }}>{fechaLarga(c.fecha)} · {hora(c.fecha)}</div>
+          <div className="suave" style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+            {b && <Foto ruta={b.imagen} tam={22} emoji={EMOJI_TIPO[b.tipo]} alt={b.nombre} />}
+            <span>{b?.nombre ?? '—'}</span>
+          </div>
+        </div>
+      </div>
+      <div className="lista">
+        {lineas.map((g, i) => {
+          const p = datos.productos.get(g.producto_id)
+          return (
+            <div key={g.id} className="fila">
+              <span className="suave" style={{ fontSize: '0.75rem', minWidth: 16 }}>{i + 1}</span>
+              <Foto ruta={p?.imagen} tam={36} emoji="📦" />
+              <div className="cuerpo">
+                <div className="titulo">{p?.nombre ?? '—'}</div>
+                <div className="sub">{numero(g.cantidad)} {p?.unidad ?? 'und'} × {pesos(g.precio_unitario)}{g.nota ? ` · ${g.nota}` : ''}</div>
+              </div>
+              <div className="monto">{pesos(g.total ?? g.cantidad * g.precio_unitario)}</div>
+            </div>
+          )
+        })}
+        {!lineas.length && <div className="vacio">Sin productos</div>}
+      </div>
+      <div className="tarjeta" style={{ marginTop: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem' }}><b>Total</b><b>{pesos(total)}</b></div>
+        {dif !== null && (
+          <div className={dif === 0 ? 'pos' : 'neg'} style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
+            <span>{dif === 0 ? '✓ Cuadra con la factura' : `Factura ${pesos(c.total_factura!)}`}</span>
+            {dif !== 0 && <b>Dif. {pesos(dif)}</b>}
+          </div>
+        )}
+        {c.nota && <div className="suave" style={{ marginTop: 6 }}>📝 {c.nota}</div>}
+      </div>
+      <button className="btn bloque" style={{ marginTop: 12 }} onClick={() => nav(`/compras/${c.id}`)}>✎ Editar compra</button>
+    </Hoja>
   )
 }

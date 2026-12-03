@@ -19,15 +19,14 @@ export default function Guia() {
       <div className="contenido">
         <Tema icono="🛒" titulo="Registrar una compra" abierto>
           <ol style={{ paddingLeft: 18, margin: 0 }}>
-            <li>En <b>Compras</b>, toca el botón verde <b>＋</b>.</li>
-            <li>Elige la <b>tienda</b> y con qué se <b>pagó</b>.</li>
-            <li>Toca <b>▥ Escanear</b> y pasa los productos uno por uno: cada código leído se suma a la compra (vibra al leer). Para sumar otra unidad del mismo producto, vuelve a pasarlo después de 2 segundos. Toca <b>Listo</b> al terminar.</li>
-            <li>Lo que no tiene código (verduras, servicios) agrégalo con <b>🔍 Buscar</b>.</li>
+            <li>En <b>Compras</b>, toca el botón verde <b>＋</b>. Revisa la <b>fecha</b> y, si quieres cuadrar, escribe el <b>total de la factura</b>: la app te dice si <b>cuadra</b> con lo anotado.</li>
+            <li>Toca <b>▥ Escanear</b> y pasa los productos uno por uno: cada código leído suena (bip) y se suma a la compra. Abajo ves el producto leído con su <b>cantidad</b> y <b>precio</b> para corregirlos ahí mismo. Para sumar otra unidad del mismo producto, vuelve a pasarlo después de 2 segundos. Toca <b>Listo</b> al terminar.</li>
+            <li>Con el primer producto, la app pone sola la <b>tienda</b> y la <b>billetera</b> de la última vez que lo compraron. Puedes cambiarlas al final.</li>
+            <li>Lo que no tiene código (verduras, servicios) agrégalo con <b>🔍 Buscar</b>. Los productos quedan en el orden en que los registras.</li>
             <li>El <b>precio</b> se llena con el último que pagaron en esa tienda: corrígelo si cambió. En verduras escribe los kilos con coma (ej. <i>1,5</i>).</li>
-            <li>Opcional: escribe el <b>total de la factura</b> y la app te dice si <b>cuadra</b> con lo anotado. También puedes tomar foto del recibo.</li>
-            <li>Toca <b>Guardar compra</b>.</li>
+            <li>Baja hasta <b>Pago</b>: revisa tienda y billetera, y toca <b>Guardar compra</b>.</li>
           </ol>
-          <p className="ayuda">Si cierras la app a mitad de la compra, el borrador queda guardado. Si un código no existe, la app te pide el nombre del producto y sigues escaneando.</p>
+          <p className="ayuda">Si cierras la app a mitad de la compra, el borrador queda guardado. Si un código no existe, la app te pide el nombre y el precio del producto y sigues escaneando. Al tocar una compra de la lista ves sus productos; para cambiarla toca <b>✎ Editar compra</b>.</p>
         </Tema>
         <Tema icono="💰" titulo="Registrar un ingreso (salario, reembolso…)">
           En <b>Billeteras</b> toca <b>💰 Ingreso</b> (o entra a una billetera y toca <b>Ingreso aquí</b>). Escribe el monto, a qué billetera entra y el tipo de ingreso.

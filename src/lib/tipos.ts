@@ -61,6 +61,7 @@ export interface Gasto extends Base {
   producto_id: string
   cantidad: number
   precio_unitario: number
+  orden?: number | null
   total?: number // calculado en la BD; en local se recalcula
   nota?: string | null
 }

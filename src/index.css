@@ -121,6 +121,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--verde); out
 .escaner video { flex: 1; width: 100%; object-fit: cover; }
 .escaner .marco { position: absolute; left: 10%; right: 10%; top: 38%; height: 22%; border: 3px solid #fff; border-radius: 14px; box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.35); }
 .escaner .pie { position: absolute; bottom: calc(24px + env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; color: #fff; }
+.panel-escaner { background: var(--tarjeta); color: var(--texto, #1b1b1b); text-align: left; border-radius: var(--radio); padding: 12px; margin: 0 12px 4px; box-shadow: 0 4px 18px rgb(0 0 0 / .35); }
+.panel-escaner input { width: 100%; }
 
 /* ---------- Resúmenes ---------- */
 .cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
@@ -138,7 +140,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--verde); out
 .linea .nums { display: flex; gap: 6px; align-items: center; grid-column: 1 / -1; }
 .linea .nums input { width: 92px; padding: 8px; border: 1px solid var(--borde); border-radius: 8px; min-height: 40px; text-align: right; }
 .linea .nums input.precio { width: 120px; }
-.totales { position: sticky; bottom: calc(var(--nav) + env(safe-area-inset-bottom)); background: var(--fondo); padding: 10px 0; }
 
 /* ---------- Recetas ---------- */
 .receta-portada { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radio); background: var(--borde); overflow: hidden; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; font-size: 3rem; }

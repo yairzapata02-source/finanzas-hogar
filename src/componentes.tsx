@@ -119,6 +119,31 @@ export function CampoPesos({ etiqueta, valor, onCambio, autoFocus }: { etiqueta:
 
 // ------------------------------------------------------------------ Escáner de código de barras
 type Detector = { detect(src: CanvasImageSource): Promise<{ rawValue: string }[]> }
+/** Bip corto al leer un código (WebAudio, sin archivos). */
+let audio: AudioContext | null = null
+export function prepararBip() {
+  try {
+    audio ??= new AudioContext()
+    if (audio.state === "suspended") void audio.resume()
+  } catch { /* sin audio */ }
+}
+export function bip() {
+  try {
+    prepararBip()
+    const a = audio!
+    const o = a.createOscillator()
+    const g = a.createGain()
+    o.type = "square"
+    o.frequency.value = 1760
+    g.gain.setValueAtTime(0.0001, a.currentTime)
+    g.gain.exponentialRampToValueAtTime(0.25, a.currentTime + 0.01)
+    g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.14)
+    o.connect(g).connect(a.destination)
+    o.start()
+    o.stop(a.currentTime + 0.15)
+  } catch { /* sin audio */ }
+}
+
 const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code']
 
 async function crearDetector(): Promise<Detector> {
@@ -132,9 +157,10 @@ async function crearDetector(): Promise<Detector> {
  * Cámara para leer códigos de barras.
  * continuo: no se cierra al leer; sigue leyendo (ignora el mismo código por 2,5 s).
  * pausado: deja de leer mientras se resuelve algo (p. ej. crear un producto).
+ * panel: contenido extra sobre la cámara (p. ej. el precio del último producto leído).
  */
-export function Escaner({ onCodigo, onCerrar, continuo = false, pausado = false, mensaje, conteo }: {
-  onCodigo: (c: string) => void; onCerrar: () => void; continuo?: boolean; pausado?: boolean; mensaje?: string | null; conteo?: number
+export function Escaner({ onCodigo, onCerrar, continuo = false, pausado = false, mensaje, conteo, panel }: {
+  onCodigo: (c: string) => void; onCerrar: () => void; continuo?: boolean; pausado?: boolean; mensaje?: string | null; conteo?: number; panel?: ReactNode
 }) {
   const video = useRef<HTMLVideoElement>(null)
   const [error, setError] = useState<string | null>(null)
@@ -146,6 +172,7 @@ export function Escaner({ onCodigo, onCerrar, continuo = false, pausado = false,
     let stream: MediaStream | null = null
     let activo = true
     let t: number | undefined
+    prepararBip()
     ;(async () => {
       try {
         const det = await crearDetector()
@@ -161,6 +188,7 @@ export function Escaner({ onCodigo, onCerrar, continuo = false, pausado = false,
             const r = pausa.current ? [] : await det.detect(video.current!)
             const c = r[0]?.rawValue?.trim()
             if (c && activo && !(continuo && c === ultimo && Date.now() - ultimoT < 2500)) {
+              bip()
               navigator.vibrate?.(80)
               ultimo = c
               ultimoT = Date.now()
@@ -186,8 +214,9 @@ export function Escaner({ onCodigo, onCerrar, continuo = false, pausado = false,
       <div className="marco" />
       <button className="icono-btn" style={{ position: 'absolute', top: 'calc(env(safe-area-inset-top) + 12px)', right: 12, color: '#fff', background: 'rgb(0 0 0 / .4)' }} onClick={onCerrar} aria-label="Cerrar">✕</button>
       <div className="pie">
-        {error ?? (mensaje ? <div style={{ background: 'rgb(0 0 0 / .55)', display: 'inline-block', padding: '8px 14px', borderRadius: 10, marginBottom: 12, maxWidth: '90%' }}>{mensaje}</div> : null)}
-        {!error && <div>{continuo ? 'Pasa los productos uno por uno' : 'Apunta al código de barras'}</div>}
+        {panel}
+        {error ?? (!panel && mensaje ? <div style={{ background: 'rgb(0 0 0 / .55)', display: 'inline-block', padding: '8px 14px', borderRadius: 10, marginBottom: 12, maxWidth: '90%' }}>{mensaje}</div> : null)}
+        {!error && !panel && <div>{continuo ? 'Pasa los productos uno por uno' : 'Apunta al código de barras'}</div>}
         {continuo && (
           <button className="btn" style={{ marginTop: 14, minWidth: 200 }} onClick={onCerrar}>
             Listo{conteo ? ` · ${conteo} productos` : ''}
