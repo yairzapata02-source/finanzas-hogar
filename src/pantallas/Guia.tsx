@@ -50,7 +50,7 @@ export default function Guia() {
           En <b>Más → Ahorros programados</b> toca <b>＋</b>, ponle nombre (ej. <i>Ahorro del mes</i>), elige de qué billetera <b>sale</b> la plata, a cuál <b>va</b>, el monto y la frecuencia. Cuando separes la plata, toca el círculo <b>✓</b>: queda registrada la <b>transferencia</b> entre las dos billeteras. Funciona igual que los gastos programados: el ✓ se reinicia en la siguiente cuota y si el monto cambia, la app te propone el último.
         </Tema>
         <Tema icono="📊" titulo="Resumen y presupuestos">
-          En <b>Resumen</b> ves el mes: gastos del hogar, ingresos y balance, comparado con el mes anterior. Toca una categoría para ver en qué se fue la plata y para ponerle un <b>presupuesto mensual</b>: la barra se pone amarilla al 85 % y roja si se pasa.
+          En <b>Resumen</b> ves el mes: gastos del hogar, ingresos y balance, comparado con el mes anterior. Toca una categoría para ver cuánto fue a cada <b>subcategoría</b> (ej. Mercado › Comida, Aseo, Mecato), en qué productos se fue la plata y para ponerle un <b>presupuesto mensual</b>: la barra se pone amarilla al 85 % y roja si se pasa.
           <p className="ayuda">Con <b>Por día</b> ves qué días se compró y cuánto; elige una categoría (ej. Mercado) para ver solo esos días, y toca un día para ver sus compras.</p>
         </Tema>
         <Tema icono="📝" titulo="Lista de mercado">

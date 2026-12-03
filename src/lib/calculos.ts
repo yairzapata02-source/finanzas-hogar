@@ -2,6 +2,7 @@
 import { useMemo } from 'react'
 import { datos, useVersion, vivos } from './store'
 import { mes } from './formato'
+import { raizDe } from './categorias'
 import type { Compra, Gasto } from './tipos'
 
 export interface Indices {
@@ -81,11 +82,22 @@ export interface FilaResumen {
   bruto: number
   cobrado: number
   neto: number
+  subs?: FilaResumen[] // desglose por subcategoría (solo en las principales que tienen hijas)
 }
 
-/** Gasto del mes por categoría: bruto, lo cobrado a terceros y el neto. */
+/** Fila de una categoría principal o de una subcategoría dentro del resumen. */
+export function filaDe(filas: FilaResumen[], id: string | null): FilaResumen | undefined {
+  for (const f of filas) {
+    if (f.categoria_id === id) return f
+    const s = f.subs?.find((x) => x.categoria_id === id)
+    if (s) return s
+  }
+  return undefined
+}
+
+/** Gasto del mes por categoría principal (con su desglose por subcategoría): bruto, lo cobrado a terceros y el neto. */
 export function resumenMes(ix: Indices, m: string) {
-  const fila = new Map<string, FilaResumen>()
+  const fila = new Map<string, FilaResumen>() // por subcategoría (la categoría del producto)
   const obtener = (catId: string | null) => {
     const k = catId ?? '-'
     let f = fila.get(k)
@@ -109,8 +121,25 @@ export function resumenMes(ix: Indices, m: string) {
     obtener(p?.categoria_id ?? null).cobrado += x.monto
   }
   const ingresos = vivos('ingresos').filter((i) => mes(i.fecha) === m)
-  const filas = [...fila.values()]
-    .map((f) => ({ ...f, bruto: r2(f.bruto), cobrado: r2(f.cobrado), neto: r2(f.bruto - f.cobrado) }))
+
+  // Sumar las subcategorías en su categoría principal
+  const raices = new Map<string, FilaResumen>()
+  for (const f of fila.values()) {
+    const rid = raizDe(f.categoria_id)
+    const k = rid ?? '-'
+    const sub = { ...f, bruto: r2(f.bruto), cobrado: r2(f.cobrado), neto: r2(f.bruto - f.cobrado) }
+    let r = raices.get(k)
+    if (!r) {
+      const c = rid ? datos.categorias.get(rid) : undefined
+      r = { categoria_id: rid, nombre: c?.nombre ?? 'Sin categoría', presupuesto: c?.presupuesto_mensual ?? null, bruto: 0, cobrado: 0, neto: 0 }
+      raices.set(k, r)
+    }
+    r.bruto += sub.bruto
+    r.cobrado += sub.cobrado
+    if (rid !== f.categoria_id) (r.subs ??= []).push(sub)
+  }
+  const filas = [...raices.values()]
+    .map((f) => ({ ...f, bruto: r2(f.bruto), cobrado: r2(f.cobrado), neto: r2(f.bruto - f.cobrado), subs: f.subs?.sort((a, b) => b.neto - a.neto) }))
     .sort((a, b) => b.neto - a.neto)
   const total = (k: 'bruto' | 'cobrado' | 'neto') => r2(filas.reduce((s, f) => s + f[k], 0))
   return {

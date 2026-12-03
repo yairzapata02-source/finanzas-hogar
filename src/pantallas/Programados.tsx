@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Barra, CampoPesos, EMOJI_TIPO, Foto, Hoja, SelectorProducto } from '../componentes'
 import { FormTienda } from './Tiendas'
 import { useIndices } from '../lib/calculos'
+import { nombreCategoria } from '../lib/categorias'
 import { datos, eliminar, guardar, guardarVarios, vivos } from '../lib/store'
 import { fechaCorta, pesos } from '../lib/formato'
 import type { Programado } from '../lib/tipos'
@@ -365,7 +366,7 @@ function FormProgramado({ programado, onListo }: { programado?: Programado; onLi
     <div>
       <label className="campo"><span>Concepto del gasto</span>
         <button type="button" className="btn sec bloque" style={{ justifyContent: 'flex-start', display: 'flex', gap: 10, alignItems: 'center' }} onClick={() => setElegir(true)}>
-          {prod ? <><Foto ruta={prod.imagen} tam={28} emoji="📦" /> {prod.nombre} · {datos.categorias.get(prod.categoria_id)?.nombre}</> : '🔍 Elegir o crear (ej. Arriendo, SOAT)'}
+          {prod ? <><Foto ruta={prod.imagen} tam={28} emoji="📦" /> {prod.nombre} · {nombreCategoria(prod.categoria_id)}</> : '🔍 Elegir o crear (ej. Arriendo, SOAT)'}
         </button>
       </label>
       <label className="campo"><span>Nombre</span>

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Barra, CampoPesos, Hoja } from '../componentes'
+import { Barra, CampoPesos, Hoja, OpcionesCategoria } from '../componentes'
+import { estaEn } from '../lib/categorias'
 import { resumenMes, useIndices } from '../lib/calculos'
-import { datos, guardar, vivos } from '../lib/store'
+import { datos, guardar } from '../lib/store'
 import { dia, fechaLarga, hora, mes, nombreMes, pesos } from '../lib/formato'
 
 const FUENTE: Record<string, string> = { salario: 'Salario', reembolso: 'Reembolsos', venta: 'Ventas', ajuste: 'Ajustes', otro: 'Otros' }
@@ -32,8 +33,8 @@ export default function Resumen() {
     for (const c of ix.compras) {
       if (mes(c.fecha) !== m) continue
       for (const g of ix.gastosPorCompra.get(c.id) ?? []) {
-        const p = datos.productos.get(g.producto_id)
-        if ((p?.categoria_id ?? '-') !== abierta) continue
+        const cid = datos.productos.get(g.producto_id)?.categoria_id
+        if (abierta === '-' ? cid && datos.categorias.has(cid) : !estaEn(cid, abierta)) continue
         t.set(g.producto_id, (t.get(g.producto_id) ?? 0) + (g.total ?? 0))
       }
     }
@@ -47,8 +48,7 @@ export default function Resumen() {
       if (mes(c.fecha) !== m) continue
       let t = 0
       for (const g of ix.gastosPorCompra.get(c.id) ?? []) {
-        const cat = datos.productos.get(g.producto_id)?.categoria_id ?? '-'
-        if (!filtroCat || cat === filtroCat) t += g.total ?? 0
+        if (!filtroCat || estaEn(datos.productos.get(g.producto_id)?.categoria_id, filtroCat)) t += g.total ?? 0
       }
       if (!t) continue
       const k = dia(c.fecha)
@@ -93,7 +93,7 @@ export default function Resumen() {
           <>
             <select className="entrada" style={{ marginBottom: 10 }} value={filtroCat} onChange={(e) => { setFiltroCat(e.target.value); setDiaAbierto(null) }}>
               <option value="">Todas las categorías</option>
-              {vivos('categorias').sort((a, b) => a.orden - b.orden).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+              <OpcionesCategoria />
             </select>
             <div className="seccion">
               <span>{diasDelMes.length} {diasDelMes.length === 1 ? 'día' : 'días'} con compras</span>
@@ -150,6 +150,16 @@ export default function Resumen() {
                 </button>
                 {abierta === k && (
                   <div style={{ background: 'var(--fondo)', padding: '6px 14px 10px' }}>
+                    {f.subs && f.subs.length > 0 && <>
+                      {f.subs.map((s) => (
+                        <button key={s.categoria_id ?? '-'} className="sub-fila" onClick={() => { setFiltroCat(s.categoria_id!); setDiaAbierto(null); setVista('dias') }}>
+                          <span>{s.nombre}</span>
+                          <span className="barra-prog"><span style={{ width: `${f.neto ? Math.max(0, (s.neto / f.neto) * 100) : 0}%` }} /></span>
+                          <span>{pesos(s.neto)}</span>
+                        </button>
+                      ))}
+                      <div className="ayuda" style={{ margin: '8px 0 4px' }}>Productos con más gasto</div>
+                    </>}
                     {detalle.map(([pid, v]) => (
                       <div key={pid} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: '0.9rem' }}>
                         <span>{datos.productos.get(pid)?.nombre}</span><span>{pesos(v)}</span>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { datos, esRutaImagen, subirImagen, urlImagen, useEstadoSync, vivos } from './lib/store'
 import { useIndices } from './lib/calculos'
 import { leerPesos, normal, pesos } from './lib/formato'
+import { arbol, nombreCategoria } from './lib/categorias'
 import type { Producto } from './lib/tipos'
 import { FormProducto } from './FormProducto'
 
@@ -293,7 +294,7 @@ export function SelectorProducto({ onElegir, onCerrar, titulo = 'Agregar product
               <Foto ruta={p.imagen} tam={40} emoji="📦" />
               <div className="cuerpo">
                 <div className="titulo">{p.nombre}</div>
-                <div className="sub">{datos.categorias.get(p.categoria_id)?.nombre}{u ? ` · último ${pesos(u.precio)}${p.unidad !== 'und' ? '/' + p.unidad : ''}` : ''}</div>
+                <div className="sub">{nombreCategoria(p.categoria_id)}{u ? ` · último ${pesos(u.precio)}${p.unidad !== 'und' ? '/' + p.unidad : ''}` : ''}</div>
               </div>
             </button>
           )
@@ -310,6 +311,20 @@ export function SelectorProducto({ onElegir, onCerrar, titulo = 'Agregar product
       )}
     </Hoja>
   )
+}
+
+/** <option> de categorías agrupadas por la principal.
+ *  hojas: solo lo que puede tener productos (subcategorías y principales sin hijas).
+ *  Si no, cada principal con hijas se puede elegir entera ("Todo Mercado"). */
+export function OpcionesCategoria({ hojas }: { hojas?: boolean }) {
+  return <>
+    {arbol().map(({ madre, hijas }) => hijas.length ? (
+      <optgroup key={madre.id} label={madre.nombre}>
+        {!hojas && <option value={madre.id}>Todo {madre.nombre}</option>}
+        {hijas.map((h) => <option key={h.id} value={h.id}>{h.nombre}</option>)}
+      </optgroup>
+    ) : <option key={madre.id} value={madre.id}>{madre.nombre}</option>)}
+  </>
 }
 
 export const EMOJI_TIPO: Record<string, string> = {

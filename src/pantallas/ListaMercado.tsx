@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Barra, Foto, SelectorProducto } from '../componentes'
 import { useIndices } from '../lib/calculos'
+import { raizDe } from '../lib/categorias'
 import { datos, eliminar, guardar, guardarVarios, vivos } from '../lib/store'
 import { haceDias, numero, pesos } from '../lib/formato'
 
@@ -11,7 +12,7 @@ function useSugerencias(enLista: Set<string>) {
     const fechas = new Map<string, number[]>()
     for (const c of ix.compras) for (const g of ix.gastosPorCompra.get(c.id) ?? []) {
       const p = datos.productos.get(g.producto_id)
-      if (!p?.activo || datos.categorias.get(p.categoria_id)?.nombre !== 'Mercado') continue
+      if (!p?.activo || datos.categorias.get(raizDe(p.categoria_id) ?? '')?.nombre !== 'Mercado') continue
       const l = fechas.get(g.producto_id) ?? []
       const t = new Date(c.fecha).getTime()
       if (!l.length || l[l.length - 1] - t > 86400000) l.push(t) // una vez por día

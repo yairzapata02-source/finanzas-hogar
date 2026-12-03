@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Barra, Escaner, Foto } from '../componentes'
+import { Barra, Escaner, Foto, OpcionesCategoria } from '../componentes'
+import { estaEn, nombreCategoria } from '../lib/categorias'
 import { FormProducto } from '../FormProducto'
 import { useIndices } from '../lib/calculos'
 import { datos, guardar, vivos } from '../lib/store'
@@ -12,11 +13,10 @@ export default function Productos() {
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('')
   const [escanear, setEscanear] = useState(false)
-  const cats = vivos('categorias').sort((a, b) => a.orden - b.orden)
   const lista = useMemo(() => {
     const t = normal(q.trim())
     return vivos('productos')
-      .filter((p) => (!cat || p.categoria_id === cat) && (!t || normal(p.nombre).includes(t) || p.codigo_barras?.includes(t)))
+      .filter((p) => (!cat || estaEn(p.categoria_id, cat)) && (!t || normal(p.nombre).includes(t) || p.codigo_barras?.includes(t)))
       .sort((a, b) => (ix.vecesProducto.get(b.id) ?? 0) - (ix.vecesProducto.get(a.id) ?? 0))
       .slice(0, 150)
   }, [q, cat, ix])
@@ -30,7 +30,7 @@ export default function Productos() {
         <div className="buscar"><input className="entrada" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <select className="entrada" style={{ marginBottom: 10 }} value={cat} onChange={(e) => setCat(e.target.value)}>
           <option value="">Todas las categorías</option>
-          {cats.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          <OpcionesCategoria />
         </select>
         <div className="lista">
           {lista.map((p) => {
@@ -40,7 +40,7 @@ export default function Productos() {
                 <Foto ruta={p.imagen} tam={44} emoji="📦" />
                 <div className="cuerpo">
                   <div className="titulo">{p.nombre}</div>
-                  <div className="sub">{datos.categorias.get(p.categoria_id)?.nombre} · {ix.vecesProducto.get(p.id) ?? 0} compras</div>
+                  <div className="sub">{nombreCategoria(p.categoria_id)} · {ix.vecesProducto.get(p.id) ?? 0} compras</div>
                 </div>
                 {u && <div className="monto">{pesos(u.precio)}</div>}
               </Link>

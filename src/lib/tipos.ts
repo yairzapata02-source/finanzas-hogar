@@ -23,9 +23,10 @@ export interface Billetera extends Base {
 export interface Categoria extends Base {
   appsheet_id?: number | null
   nombre: string
-  presupuesto_mensual?: number | null
+  presupuesto_mensual?: number | null // se fija en la categoría principal
   imagen?: string | null
   orden: number
+  padre_id?: string | null // subcategoría de…
 }
 
 export interface Tienda extends Base {
@@ -36,14 +37,23 @@ export interface Tienda extends Base {
 
 export type Unidad = 'und' | 'kg' | 'lb' | 'l'
 
+export type GrupoAlimento =
+  | 'cereales_tuberculos' | 'frutas' | 'verduras' | 'lacteos' | 'carnes_huevos' | 'leguminosas'
+  | 'grasas' | 'azucares_dulces' | 'snacks_salados' | 'bebidas' | 'condimentos_salsas' | 'comidas_preparadas'
+
 export interface Producto extends Base {
   codigo_barras?: string | null
   codigo_anterior?: string | null
   nombre: string
-  categoria_id: string
+  categoria_id: string // subcategoría (o principal sin hijas)
   unidad: Unidad
   imagen?: string | null
   activo: boolean
+  grupo_alimento?: GrupoAlimento | null
+  procesamiento?: 1 | 2 | 3 | 4 | null // escala NOVA
+  contenido?: number | null // por unidad de compra
+  unidad_contenido?: 'g' | 'ml' | 'und' | null
+  marca?: string | null
 }
 
 export interface Compra extends Base {

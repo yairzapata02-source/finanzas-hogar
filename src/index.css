@@ -171,3 +171,16 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--verde); out
 .marca { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--verde); background: transparent; color: #fff; font-weight: 800; font-size: 1rem; display: flex; align-items: center; justify-content: center; padding: 0; }
 .marca.hecha { background: var(--verde); }
 .fila[data-estado="1"] { opacity: 0.75; }
+
+/* Desglose por subcategoría dentro de una categoría del resumen */
+.sub-fila {
+  display: grid; grid-template-columns: minmax(0, 1fr) 70px auto; gap: 10px; align-items: center;
+  width: 100%; background: none; border: 0; padding: 6px 0; font-size: 0.9rem; text-align: left; cursor: pointer;
+}
+.sub-fila > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub-fila .barra-prog { margin-top: 0; display: block; }
+.sub-fila .barra-prog > span { display: block; height: 100%; background: var(--verde); border-radius: 99px; }
+.sub-fila > span:last-child { font-weight: 600; text-align: right; }
+/* Subcategoría en una lista */
+.fila.hija { padding-left: 32px; }
+.fila.hija .titulo { font-weight: 500; }
