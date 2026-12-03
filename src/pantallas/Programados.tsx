@@ -34,6 +34,8 @@ const frecuenciaTxt = (p: Programado) => {
 
 const tipoDe = (p: Programado): Tipo => p.tipo ?? 'gasto'
 const esAhorro = (p: Programado) => tipoDe(p) === 'ahorro'
+/** Filtro por billetera: la que paga, o en un ahorro también la que recibe. */
+const usaBilletera = (p: Programado, id: string) => !id || p.billetera_id === id || p.destino_id === id
 
 /** Lo registrado para una cuota: una compra (gasto) o una transferencia (ahorro). */
 interface Pago { id: string; fecha: string; monto: number }
@@ -77,17 +79,25 @@ export default function Programados({ tipo = 'gasto' }: { tipo?: Tipo }) {
   const tx = TEXTOS[tipo]
   const [editar, setEditar] = useState<Programado | 'nuevo' | null>(null)
   const [soloMes, setSoloMes] = useState(true)
+  const [billetera, setBilletera] = useState('') // '' = todas
   const [pagar, setPagar] = useState<{ p: Programado; periodo: string } | null>(null)
 
-  const filas = useMemo(() => vivos('programados').filter((p) => p.activo && tipoDe(p) === tipo).map((p) => {
+  const filas = useMemo(() => vivos('programados').filter((p) => p.activo && tipoDe(p) === tipo && usaBilletera(p, billetera)).map((p) => {
     const periodo = periodoActual(p)
     const pago = pagoDe(p, periodo, ix)
     const siguiente = deIndice(indiceMes(periodo) + p.cada_meses)
     // Pendiente: la cuota sin pagar ya venció o vence este mes. Próximo: aún no le toca.
     const estado = pago ? 2 : indiceMes(periodo) > hoyMes() ? 1 : 0
     return { p, periodo, pago, estado, fecha: pago ? vence(p, siguiente) : vence(p, periodo) }
-  }).sort((a, b) => a.estado - b.estado || a.fecha.getTime() - b.fecha.getTime()), [ix, tipo])
-  const inactivos = vivos('programados').filter((p) => !p.activo && tipoDe(p) === tipo)
+  }).sort((a, b) => a.estado - b.estado || a.fecha.getTime() - b.fecha.getTime()), [ix, tipo, billetera])
+  const inactivos = vivos('programados').filter((p) => !p.activo && tipoDe(p) === tipo && usaBilletera(p, billetera))
+  // Solo las billeteras que usa algún programado de este tipo
+  const billeterasUsadas = useMemo(() => {
+    const ids = new Set<string>()
+    for (const p of vivos('programados')) if (tipoDe(p) === tipo) for (const id of [p.billetera_id, p.destino_id]) if (id) ids.add(id)
+    return [...ids].map((id) => datos.billeteras.get(id)).filter((b) => !!b).sort((a, b) => a.orden - b.orden)
+  }, [ix, tipo])
+  const bSel = billetera ? datos.billeteras.get(billetera) : undefined
 
   const pendientes = filas.filter((f) => f.estado === 0)
   // Del mes: lo pendiente (incluye lo vencido) y lo pagado de este mes
@@ -124,7 +134,17 @@ export default function Programados({ tipo = 'gasto' }: { tipo?: Tipo }) {
       <Barra titulo={tx.titulo} atras />
       <div className="contenido">
         <div className="cifras">
-          <div className="cifra"><div className="et">Pendientes este mes</div><div className="val">{pendientes.length}</div></div>
+          <div className="cifra">
+            <div className="et">Billetera</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+              {bSel && <Foto ruta={bSel.imagen} tam={26} emoji={EMOJI_TIPO[bSel.tipo]} />}
+              <select value={billetera} onChange={(e) => setBilletera(e.target.value)}
+                style={{ flex: 1, minWidth: 0, fontWeight: 600, border: 0, background: 'transparent', padding: 0, fontSize: '1rem' }}>
+                <option value="">Todas</option>
+                {billeterasUsadas.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
+              </select>
+            </div>
+          </div>
           <div className="cifra"><div className="et">{tx.porPagar}</div><div className="val">{pesos(porPagar)}</div>
             {pendientes.some((f) => f.p.monto == null) && <div className="ayuda">incluye estimados (≈)</div>}</div>
         </div>
@@ -135,7 +155,7 @@ export default function Programados({ tipo = 'gasto' }: { tipo?: Tipo }) {
           </div>
         )}
         {filas.length > 0 && !visibles.length && <div className="vacio">Nada pendiente este mes 🎉</div>}
-        {!filas.length && <div className="vacio">{tx.vacio}</div>}
+        {!filas.length && <div className="vacio">{billetera ? "Nada programado con esta billetera" : tx.vacio}</div>}
         {visibles.length > 0 && (
           <div className="lista">
             {visibles.map((f) => {
