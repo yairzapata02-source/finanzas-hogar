@@ -64,22 +64,25 @@ export function Foto({ ruta, tam = 48, alt = '', emoji = '🧾', iniciales }: { 
 }
 
 /** Botón para tomar o elegir una foto; devuelve la ruta en el almacenamiento. */
+/** Dos botones: tomar la foto con la cámara o elegirla de la galería. */
 export function BotonFoto({ carpeta, alListo, texto = '📷 Foto' }: { carpeta: string; alListo: (ruta: string) => void; texto?: string }) {
-  const ref = useRef<HTMLInputElement>(null)
+  const camara = useRef<HTMLInputElement>(null)
+  const galeria = useRef<HTMLInputElement>(null)
   const [ocupado, setOcupado] = useState(false)
+  const alElegir = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    if (!f) return
+    setOcupado(true)
+    try { alListo(await subirImagen(carpeta, f)) } finally { setOcupado(false); e.target.value = '' }
+  }
+  if (ocupado) return <button type="button" className="btn sec chico" disabled>Procesando…</button>
   return (
-    <>
-      <button type="button" className="btn sec chico" disabled={ocupado} onClick={() => ref.current?.click()}>
-        {ocupado ? 'Procesando…' : texto}
-      </button>
-      <input ref={ref} type="file" accept="image/*" capture="environment" hidden
-        onChange={async (e) => {
-          const f = e.target.files?.[0]
-          if (!f) return
-          setOcupado(true)
-          try { alListo(await subirImagen(carpeta, f)) } finally { setOcupado(false); e.target.value = '' }
-        }} />
-    </>
+    <span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}>
+      <button type="button" className="btn sec chico" onClick={() => camara.current?.click()}>{texto}</button>
+      <button type="button" className="btn sec chico" onClick={() => galeria.current?.click()}>🖼️ Galería</button>
+      <input ref={camara} type="file" accept="image/*" capture="environment" hidden onChange={alElegir} />
+      <input ref={galeria} type="file" accept="image/*" hidden onChange={alElegir} />
+    </span>
   )
 }
 
