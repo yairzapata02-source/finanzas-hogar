@@ -46,7 +46,11 @@ function pagoDe(p: Programado, periodo: string, ix: Ix): Pago | undefined {
 /** Monto variable: se estima con el último pago de este programado (o, si no hay, el último precio del concepto). */
 function estimado(p: Programado, ix: Ix): number | null {
   if (esAhorro(p)) {
-    const t = vivos('transferencias').filter((x) => x.programado_id === p.id).sort((a, b) => b.fecha.localeCompare(a.fecha))[0]
+    // El último traslado de este ahorro; si aún no hay, el último entre las mismas billeteras; si no, el último que entró a la de ahorro
+    const ts = vivos('transferencias').sort((a, b) => b.fecha.localeCompare(a.fecha))
+    const t = ts.find((x) => x.programado_id === p.id)
+      ?? ts.find((x) => x.origen_id === p.billetera_id && x.destino_id === p.destino_id)
+      ?? ts.find((x) => x.destino_id === p.destino_id)
     return t?.monto ?? null
   }
   const ultimo = ix.compras.find((c) => c.programado_id === p.id) // compras va de la más reciente a la más vieja
@@ -61,7 +65,7 @@ const TEXTOS = {
     ayuda: 'Marca ✓ cuando pagues: se registra como gasto (con su tienda, categoría y billetera) y sale en Compras, Billeteras y Resumen. Toca un gasto para editarlo.',
   },
   ahorro: {
-    titulo: 'Ahorros programados', uno: 'ahorro programado', porPagar: 'Por ahorrar', hecho: 'Ahorrado', ultimo: 'último ahorro',
+    titulo: 'Ahorros programados', uno: 'ahorro programado', porPagar: 'Por ahorrar', hecho: 'Ahorrado', ultimo: 'último traslado',
     vacio: 'Agrega con ＋ lo que separas cada cierto tiempo: ahorro del mes, fondo de emergencia, vacaciones… Al marcarlos ✓ se registra la transferencia entre billeteras.',
     ayuda: 'Marca ✓ cuando separes la plata: se registra una transferencia de la billetera de origen a la de ahorro y se ve en Billeteras. Toca uno para editarlo.',
   },
