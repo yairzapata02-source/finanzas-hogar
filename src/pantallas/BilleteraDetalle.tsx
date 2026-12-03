@@ -5,7 +5,8 @@ import { useIndices } from '../lib/calculos'
 import { datos, guardarVarios, vivos } from '../lib/store'
 import { fechaCorta, leerPesos, mes, nombreMes, pesos } from '../lib/formato'
 
-interface Mov { id: string; fecha: string; titulo: string; sub: string; monto: number; enlace: string; emoji: string }
+type Concepto = 'gasto' | 'ingreso' | 'transferencia' | 'cobro'
+interface Mov { tipo: Concepto; id: string; fecha: string; titulo: string; sub: string; monto: number; enlace: string; emoji: string }
 
 export default function BilleteraDetalle() {
   const { id } = useParams()
@@ -14,6 +15,7 @@ export default function BilleteraDetalle() {
   const b = id ? datos.billeteras.get(id) : undefined
   const [cuantos, setCuantos] = useState(60)
   const [cobrarMes, setCobrarMes] = useState(false)
+  const [filtro, setFiltro] = useState<Concepto | null>(null)
 
   const movs = useMemo<Mov[]>(() => {
     if (!b) return []
@@ -21,24 +23,31 @@ export default function BilleteraDetalle() {
     const nb = (x: string) => datos.billeteras.get(x)?.nombre ?? '—'
     for (const c of ix.compras) if (c.billetera_id === b.id) {
       const l = ix.gastosPorCompra.get(c.id) ?? []
-      r.push({ id: c.id, fecha: c.fecha, titulo: datos.tiendas.get(c.tienda_id)?.nombre ?? 'Compra', sub: l.length === 1 ? datos.productos.get(l[0].producto_id)?.nombre ?? '' : `${l.length} productos`, monto: -(ix.totalCompra.get(c.id) ?? 0), enlace: `/compras/${c.id}`, emoji: '🛒' })
+      r.push({ tipo: 'gasto', id: c.id, fecha: c.fecha, titulo: datos.tiendas.get(c.tienda_id)?.nombre ?? 'Compra', sub: l.length === 1 ? datos.productos.get(l[0].producto_id)?.nombre ?? '' : `${l.length} productos`, monto: -(ix.totalCompra.get(c.id) ?? 0), enlace: `/compras/${c.id}`, emoji: '🛒' })
     }
     for (const i of vivos('ingresos')) if (i.billetera_id === b.id)
-      r.push({ id: i.id, fecha: i.fecha, titulo: i.nota || 'Ingreso', sub: i.fuente, monto: i.monto, enlace: `/movimiento/ingreso/${i.id}`, emoji: '💰' })
+      r.push({ tipo: 'ingreso', id: i.id, fecha: i.fecha, titulo: i.nota || 'Ingreso', sub: i.fuente, monto: i.monto, enlace: `/movimiento/ingreso/${i.id}`, emoji: '💰' })
     for (const t of vivos('transferencias')) {
-      if (t.origen_id === b.id) r.push({ id: t.id, fecha: t.fecha, titulo: `A ${nb(t.destino_id)}`, sub: t.nota ?? 'Transferencia', monto: -t.monto, enlace: `/movimiento/transferencia/${t.id}`, emoji: '🔁' })
-      if (t.destino_id === b.id) r.push({ id: t.id + 'd', fecha: t.fecha, titulo: `De ${nb(t.origen_id)}`, sub: t.nota ?? 'Transferencia', monto: t.monto, enlace: `/movimiento/transferencia/${t.id}`, emoji: '🔁' })
+      if (t.origen_id === b.id) r.push({ tipo: 'transferencia', id: t.id, fecha: t.fecha, titulo: `A ${nb(t.destino_id)}`, sub: t.nota ?? 'Transferencia', monto: -t.monto, enlace: `/movimiento/transferencia/${t.id}`, emoji: '🔁' })
+      if (t.destino_id === b.id) r.push({ tipo: 'transferencia', id: t.id + 'd', fecha: t.fecha, titulo: `De ${nb(t.origen_id)}`, sub: t.nota ?? 'Transferencia', monto: t.monto, enlace: `/movimiento/transferencia/${t.id}`, emoji: '🔁' })
     }
     for (const x of vivos('cobros')) if (x.billetera_id === b.id)
-      r.push({ id: x.id, fecha: x.fecha, titulo: x.producto_id ? datos.productos.get(x.producto_id)?.nombre ?? 'Cobro' : x.nota || 'Cobro', sub: 'Cobro', monto: x.monto, enlace: `/movimiento/cobro/${x.id}`, emoji: '🤝' })
+      r.push({ tipo: 'cobro', id: x.id, fecha: x.fecha, titulo: x.producto_id ? datos.productos.get(x.producto_id)?.nombre ?? 'Cobro' : x.nota || 'Cobro', sub: 'Cobro', monto: x.monto, enlace: `/movimiento/cobro/${x.id}`, emoji: '🤝' })
     return r.sort((a2, b2) => b2.fecha.localeCompare(a2.fecha))
   }, [b, ix])
 
+  const filtrados = useMemo(() => (filtro ? movs.filter((x) => x.tipo === filtro) : movs), [movs, filtro])
+  const conceptos = useMemo(() => {
+    const hay = new Set(movs.map((x) => x.tipo))
+    return ([['gasto', 'Gastos'], ['ingreso', 'Ingresos'], ['transferencia', 'Transfer.'], ['cobro', 'Cobros']] as [Concepto, string][])
+      .filter(([k]) => hay.has(k))
+  }, [movs])
+
   const meses = useMemo(() => {
     const m = new Map<string, Mov[]>()
-    for (const x of movs.slice(0, cuantos)) m.set(mes(x.fecha), [...(m.get(mes(x.fecha)) ?? []), x])
+    for (const x of filtrados.slice(0, cuantos)) m.set(mes(x.fecha), [...(m.get(mes(x.fecha)) ?? []), x])
     return [...m.entries()]
-  }, [movs, cuantos])
+  }, [filtrados, cuantos])
 
   if (!b) return <><Barra titulo="Billetera" atras /><div className="vacio">No encontrada</div></>
   const saldo = ix.saldo.get(b.id) ?? 0
@@ -68,6 +77,20 @@ export default function BilleteraDetalle() {
             <button className="btn sec" onClick={() => nav(`/movimiento/transferencia?origen=${b.id}`)}>🔁 Transferir</button>
           </div>
         )}
+        {conceptos.length > 1 && (
+          <div className="segmentos" style={{ marginTop: 8 }}>
+            <button className={filtro === null ? 'activo' : ''} onClick={() => { setFiltro(null); setCuantos(60) }}>Todo</button>
+            {conceptos.map(([k, t]) => (
+              <button key={k} className={filtro === k ? 'activo' : ''} onClick={() => { setFiltro(k); setCuantos(60) }}>{t}</button>
+            ))}
+          </div>
+        )}
+        {filtro && (
+          <div className="suave" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: 4 }}>
+            <span>{filtrados.length} movimientos</span>
+            <b>Total {pesos(filtrados.reduce((s, x) => s + x.monto, 0))}</b>
+          </div>
+        )}
         {meses.map(([m, lista]) => (
           <div key={m}>
             <div className="seccion"><span>{nombreMes(m)}</span><span>{pesos(lista.reduce((s, x) => s + x.monto, 0))}</span></div>
@@ -82,8 +105,8 @@ export default function BilleteraDetalle() {
             </div>
           </div>
         ))}
-        {!movs.length && <div className="vacio">Sin movimientos</div>}
-        {movs.length > cuantos && <button className="btn sec bloque" onClick={() => setCuantos(cuantos + 120)}>Ver más</button>}
+        {!filtrados.length && <div className="vacio">Sin movimientos</div>}
+        {filtrados.length > cuantos && <button className="btn sec bloque" onClick={() => setCuantos(cuantos + 120)}>Ver más</button>}
       </div>
       {cobrarMes && <CobrarMes billeteraId={b.id} onCerrar={() => setCobrarMes(false)} />}
     </>
