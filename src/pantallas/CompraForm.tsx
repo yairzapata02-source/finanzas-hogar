@@ -28,14 +28,14 @@ interface Borrador {
 const UMBRAL = 70 // px para contar el deslizamiento
 
 /** Fila que se desliza: a la derecha suma, a la izquierda resta. */
-function Deslizable({ onMas, onMenos, children }: { onMas: () => void; onMenos: () => void; children: ReactNode }) {
+function Deslizable({ onMas, onMenos, onToque, activa, children }: { onMas: () => void; onMenos: () => void; onToque: () => void; activa?: boolean; children: ReactNode }) {
   const [dx, setDx] = useState(0)
   const ini = useRef<{ x: number; y: number; id: number } | null>(null)
   const lim = (v: number) => Math.max(-110, Math.min(110, v))
   return (
     <div className="desliza"
       onPointerDown={(e) => {
-        if (e.pointerType === 'mouse' || (e.target as HTMLElement).closest('input,button,select')) return
+        if ((e.target as HTMLElement).closest('input,button,select')) return
         ini.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
       }}
       onPointerMove={(e) => {
@@ -45,8 +45,10 @@ function Deslizable({ onMas, onMenos, children }: { onMas: () => void; onMenos: 
         if (dx === 0 && Math.abs(e.clientY - s.y) > Math.abs(mx) && Math.abs(e.clientY - s.y) > 8) { ini.current = null; return }
         setDx(lim(mx))
       }}
-      onPointerUp={() => {
-        if (dx >= UMBRAL) { onMas(); navigator.vibrate?.(30) }
+      onPointerUp={(e) => {
+        const s = ini.current
+        if (s && Math.abs(e.clientX - s.x) < 8 && Math.abs(e.clientY - s.y) < 8) onToque()
+        else if (dx >= UMBRAL) { onMas(); navigator.vibrate?.(30) }
         else if (dx <= -UMBRAL) { onMenos(); navigator.vibrate?.(30) }
         ini.current = null
         setDx(0)
@@ -58,7 +60,7 @@ function Deslizable({ onMas, onMenos, children }: { onMas: () => void; onMenos: 
           <span style={{ opacity: dx < 0 ? (dx <= -UMBRAL ? 1 : 0.6) : 0 }}>−1</span>
         </div>
       )}
-      <div className="linea" style={{ transform: `translateX(${dx}px)`, transition: dx === 0 ? 'transform .2s' : 'none' }}>{children}</div>
+      <div className={`linea${activa ? ' activa' : ''}`} style={{ transform: `translateX(${dx}px)`, transition: dx === 0 ? 'transform .2s' : 'none' }}>{children}</div>
     </div>
   )
 }
@@ -94,6 +96,7 @@ export default function CompraForm() {
   const [ultimaLeida, setUltimaLeida] = useState<string | null>(null) // clave de la línea
   const [crearCodigo, setCrearCodigo] = useState<string | null>(null)
   const [nuevaTienda, setNuevaTienda] = useState(false)
+  const [editando, setEditando] = useState<string | null>(null) // clave de la línea abierta
   const borradas = useMemo(() => new Set<string>(), [])
 
   // Borrador automático (solo compras nuevas)
@@ -104,6 +107,7 @@ export default function CompraForm() {
   const tiendas = useMemo(() => vivos('tiendas').sort((a, b) => (ix.vecesTienda.get(b.id) ?? 0) - (ix.vecesTienda.get(a.id) ?? 0)), [ix])
   const billeteras = vivos('billeteras').filter((b) => b.activa || b.id === f.billetera_id).sort((a, b) => a.orden - b.orden)
 
+  const tiendaSel = f.tienda_id ? datos.tiendas.get(f.tienda_id) : undefined
   const billeteraPago = f.billetera_id ? datos.billeteras.get(f.billetera_id) : undefined
   const subtotal = (l: Linea) => (leerCantidad(l.cantidad) ?? 0) * (leerPesos(l.precio) ?? 0)
   const total = Math.round(f.lineas.reduce((s, l) => s + subtotal(l), 0) * 100) / 100
@@ -268,21 +272,32 @@ export default function CompraForm() {
               const p = datos.productos.get(l.producto_id)
               const u = p?.unidad !== 'und' ? p?.unidad : 'und'
               return (
-                <Deslizable key={l.clave} onMas={() => sumar(l, 1)} onMenos={() => sumar(l, -1)}>
+                <Deslizable key={l.clave} activa={editando === l.clave} onMas={() => sumar(l, 1)} onMenos={() => sumar(l, -1)}
+                  onToque={() => setEditando(editando === l.clave ? null : l.clave)}>
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 0 }}>
                     <span className="suave" style={{ fontSize: '0.75rem', minWidth: 16 }}>{i + 1}</span>
                     <Foto ruta={p?.imagen} tam={36} emoji="📦" />
-                    <div className="titulo" style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p?.nombre}</div>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="titulo" style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p?.nombre}</div>
+                      <div className={leerPesos(l.precio) == null ? 'neg' : 'suave'} style={{ fontSize: '0.82rem' }}>
+                        {l.cantidad || '0'} {u} × {leerPesos(l.precio) != null ? pesos(leerPesos(l.precio)!) : 'sin precio'}
+                      </div>
+                    </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <b>{pesos(subtotal(l))}</b>
-                    <button className="icono-btn" style={{ width: 32, height: 32, fontSize: '1rem' }} aria-label="Quitar" onClick={() => quitar(l)}>✕</button>
+                    {editando === l.clave && <button className="icono-btn" style={{ width: 32, height: 32, fontSize: '1rem' }} aria-label="Quitar" onClick={() => quitar(l)}>✕</button>}
                   </div>
-                  <div className="nums">
-                    <input className="cant" inputMode="decimal" aria-label="Cantidad" value={l.cantidad} onChange={(e) => cambiarLinea(l.clave, { cantidad: e.target.value })} />
-                    <span className="suave">{u} ×</span>
-                    <input className="precio" inputMode="decimal" aria-label="Precio" placeholder="Precio" value={l.precio} onChange={(e) => cambiarLinea(l.clave, { precio: e.target.value })} />
-                  </div>
+                  {editando === l.clave && (
+                    <div className="nums">
+                      <button className="btn sec chico" aria-label="Menos" onClick={() => sumar(l, -1)}>−</button>
+                      <input className="cant" inputMode="decimal" aria-label="Cantidad" value={l.cantidad} onChange={(e) => cambiarLinea(l.clave, { cantidad: e.target.value })} />
+                      <button className="btn sec chico" aria-label="Más" onClick={() => sumar(l, 1)}>＋</button>
+                      <span className="suave">{u} ×</span>
+                      <input className="precio" inputMode="decimal" aria-label="Precio" placeholder="Precio" value={l.precio} autoFocus={leerPesos(l.precio) == null}
+                        onChange={(e) => cambiarLinea(l.clave, { precio: e.target.value })} />
+                    </div>
+                  )}
                 </Deslizable>
               )
             })}
@@ -292,11 +307,14 @@ export default function CompraForm() {
         <div className="seccion"><span>Pago</span></div>
         <div className="tarjeta">
           <label className="campo"><span>Tienda</span>
-            <select value={f.tienda_id} onChange={(e) => e.target.value === '__nueva' ? setNuevaTienda(true) : setF({ ...f, tienda_id: e.target.value })}>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            {tiendaSel ? <Foto ruta={tiendaSel.imagen} tam={44} iniciales={tiendaSel.nombre} /> : <span style={{ fontSize: 30 }}>🏪</span>}
+            <select style={{ flex: 1 }} value={f.tienda_id} onChange={(e) => e.target.value === '__nueva' ? setNuevaTienda(true) : setF({ ...f, tienda_id: e.target.value })}>
               <option value="">Elegir…</option>
               {tiendas.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
               <option value="__nueva">＋ Nueva tienda…</option>
             </select>
+            </div>
           </label>
           <label className="campo"><span>Pagado con</span>
             <select value={f.billetera_id} onChange={(e) => setF({ ...f, billetera_id: e.target.value })}>
@@ -320,7 +338,7 @@ export default function CompraForm() {
           <button className="btn bloque" onClick={guardarCompra}>Guardar compra · {pesos(total)}</button>
         </div>
       </div>
-      {elegir && <SelectorProducto onElegir={(p) => void agregar(p)} onCerrar={() => setElegir(false)} />}
+      {elegir && <SelectorProducto onElegir={(p) => setEditando(agregar(p))} onCerrar={() => setElegir(false)} />}
       {escaneando && (
         <Escaner continuo conteo={leidos} onCodigo={alEscanear} panel={panelEscaner}
           onCerrar={() => setEscaneando(false)} />

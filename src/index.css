@@ -143,7 +143,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--verde); out
 .linea .nums input.cant { width: 72px; text-align: center; }
 .desliza { position: relative; overflow: hidden; border-bottom: 1px solid var(--borde); touch-action: pan-y; }
 .desliza:last-child { border-bottom: 0; }
-.desliza .linea { position: relative; background: var(--tarjeta); border-bottom: 0; }
+.desliza .linea { position: relative; background: var(--tarjeta); border-bottom: 0; cursor: pointer; }
+.desliza .linea.activa { background: color-mix(in srgb, var(--tarjeta) 92%, #1f6f5c); }
+.linea .nums .btn.chico { min-width: 40px; min-height: 40px; padding: 0; font-size: 1.2rem; }
 .desliza .fondo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-weight: 700; font-size: 1.1rem; color: #fff; }
 .desliza .fondo.mas { background: #2e8b57; }
 .desliza .fondo.menos { background: #c0392b; }
