@@ -64,7 +64,7 @@ export default function Compras() {
                     <Foto ruta={t?.imagen} tam={44} iniciales={t?.nombre ?? '?'} />
                     <div className="cuerpo">
                       <div className="titulo">{t?.nombre ?? 'Tienda'}</div>
-                      <div className="sub">{hora(c.fecha)} · {resumen} · {b?.nombre}</div>
+                      <div className="sub">{resumen}</div>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3 }}>
                       {b && <Foto ruta={b.imagen} tam={26} emoji={EMOJI_TIPO[b.tipo]} alt={b.nombre} />}
