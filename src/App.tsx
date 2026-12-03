@@ -20,6 +20,7 @@ import Mas from './pantallas/Mas'
 import Guia from './pantallas/Guia'
 import Tiendas, { TiendaDetalle } from './pantallas/Tiendas'
 import Categorias, { CategoriaDetalle } from './pantallas/Categorias'
+import Programados from './pantallas/Programados'
 
 type Acceso = 'cargando' | 'fuera' | 'no-miembro' | 'reintentar' | 'dentro'
 
@@ -102,6 +103,7 @@ export default function App() {
           <Route path="/tiendas/:id" element={<TiendaDetalle />} />
           <Route path="/categorias" element={<Categorias />} />
           <Route path="/categorias/:id" element={<CategoriaDetalle />} />
+          <Route path="/programados" element={<Programados />} />
           <Route path="*" element={<Navigate to="/compras" replace />} />
         </Routes>
       </div>
@@ -115,7 +117,7 @@ const SECCIONES: [string, string[]][] = [
   ['/compras', ['/compras']],
   ['/billeteras', ['/billeteras', '/movimiento']],
   ['/resumen', ['/resumen']],
-  ['/mas', ['/mas', '/tiendas', '/categorias', '/productos', '/lista', '/recetas', '/guia']],
+  ['/mas', ['/mas', '/tiendas', '/categorias', '/productos', '/lista', '/recetas', '/guia', '/programados']],
 ]
 
 function MenuInferior() {

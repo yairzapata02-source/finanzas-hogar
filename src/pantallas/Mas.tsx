@@ -4,11 +4,13 @@ import { Barra, IconoBilletera } from '../componentes'
 import { supabase } from '../lib/supabase'
 import { cerrarSesion, descartarConError, hayPendientes, sincronizar, useEstadoSync, vivos } from '../lib/store'
 import { hora, haceDias } from '../lib/formato'
+import { usePendientesProgramados } from './Programados'
 
 export default function Mas() {
   const e = useEstadoSync()
   const [correo, setCorreo] = useState('')
   useEffect(() => { void supabase.auth.getSession().then(({ data }) => setCorreo(data.session?.user.email ?? '')) }, [])
+  const pendProg = usePendientesProgramados()
   const pendientesLista = vivos('lista_mercado').filter((i) => !i.comprado).length
 
   const salir = async () => {
@@ -31,6 +33,7 @@ export default function Mas() {
 
         <div className="seccion"><span>Hogar</span></div>
         <div className="lista">
+          <Link to="/programados" className="fila"><span style={{ fontSize: 24 }}>📅</span><div className="cuerpo"><div className="titulo">Gastos programados</div><div className="sub">{pendProg ? `${pendProg} por pagar este mes` : 'Arriendo, servicios, SOAT… márcalos ✓ al pagar'}</div></div>{pendProg > 0 && <span className="chip alerta">{pendProg}</span>}›</Link>
           <Link to="/lista" className="fila"><span style={{ fontSize: 24 }}>📝</span><div className="cuerpo"><div className="titulo">Lista de mercado</div><div className="sub">{pendientesLista ? `${pendientesLista} por comprar` : 'Con sugerencias según lo que compran'}</div></div>›</Link>
           <Link to="/recetas" className="fila"><span style={{ fontSize: 24 }}>🍲</span><div className="cuerpo"><div className="titulo">Recetas</div><div className="sub">¿Qué cocino hoy?, costo por plato y modo cocina</div></div>›</Link>
         </div>

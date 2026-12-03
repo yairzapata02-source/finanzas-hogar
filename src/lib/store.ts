@@ -26,7 +26,7 @@ const SOLAPE_MS = 5 * 60 * 1000 // vuelve a pedir 5 min hacia atrás por segurid
 // ------------------------------------------------------------------ IndexedDB
 let _idb: Promise<IDBPDatabase> | null = null
 function idb() {
-  _idb ??= openDB('finanzas-hogar', 2, {
+  _idb ??= openDB('finanzas-hogar', 3, {
     upgrade(db) {
       for (const t of TABLAS) if (!db.objectStoreNames.contains(t)) db.createObjectStore(t, { keyPath: 'id' })
       for (const s of ['meta', 'imagenes'])

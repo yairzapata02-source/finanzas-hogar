@@ -53,6 +53,22 @@ export interface Compra extends Base {
   total_factura?: number | null
   foto_recibo?: string | null
   nota?: string | null
+  programado_id?: string | null
+  programado_periodo?: string | null // AAAA-MM de la cuota que paga
+}
+
+/** Gasto que se repite cada cierto número de meses (arriendo, SOAT…). */
+export interface Programado extends Base {
+  nombre: string
+  producto_id: string
+  tienda_id: string
+  billetera_id?: string | null
+  monto?: number | null // vacío = variable
+  cada_meses: number
+  mes_inicio: string // AAAA-MM-DD
+  dia: number
+  activo: boolean
+  nota?: string | null
 }
 
 export interface Gasto extends Base {
@@ -155,6 +171,7 @@ export interface Tablas {
   receta_ingredientes: RecetaIngrediente
   receta_pasos: RecetaPaso
   preparaciones: Preparacion
+  programados: Programado
 }
 
 export type NombreTabla = keyof Tablas
@@ -162,7 +179,7 @@ export type NombreTabla = keyof Tablas
 export const TABLAS: NombreTabla[] = [
   'billeteras', 'categorias', 'tiendas', 'productos', 'compras', 'gastos',
   'ingresos', 'transferencias', 'cobros', 'lista_mercado',
-  'recetas', 'receta_ingredientes', 'receta_pasos', 'preparaciones',
+  'recetas', 'receta_ingredientes', 'receta_pasos', 'preparaciones', 'programados',
 ]
 
 // Columnas que maneja el servidor: no se envían al guardar
