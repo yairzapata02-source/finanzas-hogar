@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Barra } from '../componentes'
+import { Barra, IconoBilletera } from '../componentes'
 import { supabase } from '../lib/supabase'
 import { cerrarSesion, descartarConError, hayPendientes, sincronizar, useEstadoSync, vivos } from '../lib/store'
 import { hora, haceDias } from '../lib/formato'
@@ -26,7 +26,7 @@ export default function Mas() {
           <Link to="/categorias" className="fila"><span style={{ fontSize: 24 }}>🗂️</span><div className="cuerpo"><div className="titulo">Categorías</div><div className="sub">Gasto mes a mes, presupuesto y sus productos</div></div>›</Link>
           <Link to="/tiendas" className="fila"><span style={{ fontSize: 24 }}>🏪</span><div className="cuerpo"><div className="titulo">Tiendas</div><div className="sub">Histórico de compras y lo que más se compra en cada una</div></div>›</Link>
           <Link to="/productos" className="fila"><span style={{ fontSize: 24 }}>📦</span><div className="cuerpo"><div className="titulo">Productos</div><div className="sub">Códigos de barras e historial de precios</div></div>›</Link>
-          <Link to="/billeteras" className="fila"><span style={{ fontSize: 24 }}>👛</span><div className="cuerpo"><div className="titulo">Billeteras</div><div className="sub">Saldos y movimientos</div></div>›</Link>
+          <Link to="/billeteras" className="fila"><span style={{ fontSize: 24 }}><IconoBilletera /></span><div className="cuerpo"><div className="titulo">Billeteras</div><div className="sub">Saldos y movimientos</div></div>›</Link>
         </div>
 
         <div className="seccion"><span>Hogar</span></div>

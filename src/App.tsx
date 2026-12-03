@@ -3,6 +3,7 @@ import { HashRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { pedirAlmacenamientoPersistente, supabase } from './lib/supabase'
 import { iniciar } from './lib/store'
+import { IconoBilletera } from './componentes'
 import Login from './pantallas/Login'
 import Compras from './pantallas/Compras'
 import CompraForm from './pantallas/CompraForm'
@@ -107,7 +108,7 @@ export default function App() {
       <nav className="nav">
         <div className="nav-interno">
           <NavLink to="/compras"><span className="ico">🛒</span>Compras</NavLink>
-          <NavLink to="/billeteras"><span className="ico">👛</span>Billeteras</NavLink>
+          <NavLink to="/billeteras"><span className="ico"><IconoBilletera /></span>Billeteras</NavLink>
           <NavLink to="/resumen"><span className="ico">📊</span>Resumen</NavLink>
           <NavLink to="/mas"><span className="ico">☰</span>Más</NavLink>
         </div>

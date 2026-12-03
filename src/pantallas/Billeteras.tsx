@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Barra, EMOJI_TIPO, Foto, Hoja } from '../componentes'
+import { Barra, EMOJI_TIPO, Foto, Hoja, IconoBilletera } from '../componentes'
 import { useIndices } from '../lib/calculos'
 import { vivos } from '../lib/store'
 import { pesos } from '../lib/formato'
@@ -70,7 +70,7 @@ export default function Billeteras() {
             <button className="fila" onClick={() => nav('/movimiento/ingreso')}><span style={{ fontSize: 26 }}>💰</span><div className="cuerpo"><div className="titulo">Ingreso</div><div className="sub">Salario, reembolso, venta…</div></div></button>
             <button className="fila" onClick={() => nav('/movimiento/transferencia')}><span style={{ fontSize: 26 }}>🔁</span><div className="cuerpo"><div className="titulo">Transferencia</div><div className="sub">Mover plata entre billeteras</div></div></button>
             <button className="fila" onClick={() => nav('/movimiento/cobro')}><span style={{ fontSize: 26 }}>🤝</span><div className="cuerpo"><div className="titulo">Cobro</div><div className="sub">Parte de un gasto que otra persona debe</div></div></button>
-            <button className="fila" onClick={() => nav('/movimiento/billetera')}><span style={{ fontSize: 26 }}>👛</span><div className="cuerpo"><div className="titulo">Billetera nueva</div><div className="sub">Cuenta, bolsillo o persona</div></div></button>
+            <button className="fila" onClick={() => nav('/movimiento/billetera')}><span style={{ fontSize: 26 }}><IconoBilletera /></span><div className="cuerpo"><div className="titulo">Billetera nueva</div><div className="sub">Cuenta, bolsillo o persona</div></div></button>
           </div>
         </Hoja>
       )}

@@ -86,6 +86,23 @@ export function BotonFoto({ carpeta, alListo, texto = '📷 Foto' }: { carpeta: 
   )
 }
 
+/** Billetera de cuero café con tarjetas asomando (reemplaza al monedero 👛). */
+export function IconoBilletera({ tam = '1em' }: { tam?: number | string }) {
+  return (
+    <svg width={tam} height={tam} viewBox="0 0 32 32" aria-hidden="true" style={{ display: 'inline-block', verticalAlign: 'middle' }}>
+      <rect x="6" y="3.5" width="15" height="11" rx="1.6" fill="#2f6fd6" transform="rotate(-12 13.5 9)" />
+      <rect x="6.5" y="6.2" width="15" height="2" fill="#1d4f9e" transform="rotate(-12 13.5 9)" />
+      <rect x="11" y="4" width="15" height="11" rx="1.6" fill="#e8b93a" transform="rotate(8 18.5 9.5)" />
+      <rect x="13" y="7" width="4" height="3" rx="0.6" fill="#b98a1c" transform="rotate(8 18.5 9.5)" />
+      <rect x="2.5" y="11" width="27" height="17.5" rx="3" fill="#7a4a24" />
+      <rect x="4" y="12.5" width="24" height="14.5" rx="2" fill="none" stroke="#c99566" strokeWidth="0.8" strokeDasharray="1.6 1.2" />
+      <path d="M2.5 14 h27" stroke="#5c3517" strokeWidth="1.2" />
+      <rect x="19" y="16.5" width="10.5" height="7" rx="2" fill="#5c3517" />
+      <circle cx="22.5" cy="20" r="1.4" fill="#d9a441" />
+    </svg>
+  )
+}
+
 // ------------------------------------------------------------------ Hoja inferior
 export function Hoja({ titulo, onCerrar, children, acciones }: { titulo: string; onCerrar: () => void; children: ReactNode; acciones?: ReactNode }) {
   useEffect(() => {
