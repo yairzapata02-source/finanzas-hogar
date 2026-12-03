@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Barra, CampoPesos, EMOJI_TIPO, Escaner, Foto, Hoja, SelectorProducto } from '../componentes'
 import { FormProducto } from '../FormProducto'
@@ -23,6 +23,44 @@ interface Borrador {
   total_factura: number | null
   nota: string
   lineas: Linea[]
+}
+
+const UMBRAL = 70 // px para contar el deslizamiento
+
+/** Fila que se desliza: a la derecha suma, a la izquierda resta. */
+function Deslizable({ onMas, onMenos, children }: { onMas: () => void; onMenos: () => void; children: ReactNode }) {
+  const [dx, setDx] = useState(0)
+  const ini = useRef<{ x: number; y: number; id: number } | null>(null)
+  const lim = (v: number) => Math.max(-110, Math.min(110, v))
+  return (
+    <div className="desliza"
+      onPointerDown={(e) => {
+        if (e.pointerType === 'mouse' || (e.target as HTMLElement).closest('input,button,select')) return
+        ini.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
+      }}
+      onPointerMove={(e) => {
+        const s = ini.current
+        if (!s || s.id !== e.pointerId) return
+        const mx = e.clientX - s.x
+        if (dx === 0 && Math.abs(e.clientY - s.y) > Math.abs(mx) && Math.abs(e.clientY - s.y) > 8) { ini.current = null; return }
+        setDx(lim(mx))
+      }}
+      onPointerUp={() => {
+        if (dx >= UMBRAL) { onMas(); navigator.vibrate?.(30) }
+        else if (dx <= -UMBRAL) { onMenos(); navigator.vibrate?.(30) }
+        ini.current = null
+        setDx(0)
+      }}
+      onPointerCancel={() => { ini.current = null; setDx(0) }}>
+      {dx !== 0 && (
+        <div className={`fondo ${dx > 0 ? 'mas' : 'menos'}`}>
+          <span style={{ opacity: dx > 0 ? (dx >= UMBRAL ? 1 : 0.6) : 0 }}>＋1</span>
+          <span style={{ opacity: dx < 0 ? (dx <= -UMBRAL ? 1 : 0.6) : 0 }}>−1</span>
+        </div>
+      )}
+      <div className="linea" style={{ transform: `translateX(${dx}px)`, transition: dx === 0 ? 'transform .2s' : 'none' }}>{children}</div>
+    </div>
+  )
 }
 
 const CLAVE_BORRADOR = 'borrador-compra'
@@ -107,6 +145,13 @@ export default function CompraForm() {
     }
     setUltimaLeida(agregar(p))
     setLeidos((n) => n + 1)
+  }
+
+  /** Suma o resta: de a 1 en unidades, de a 0,5 en kilos, libras o litros. Nunca baja del paso. */
+  const sumar = (l: Linea, signo: 1 | -1) => {
+    const paso = datos.productos.get(l.producto_id)?.unidad === 'und' ? 1 : 0.5
+    const n = Math.max(paso, Math.round(((leerCantidad(l.cantidad) ?? 0) + signo * paso) * 1000) / 1000)
+    cambiarLinea(l.clave, { cantidad: txtNum(n) })
   }
 
   const quitar = (l: Linea) => {
@@ -223,7 +268,7 @@ export default function CompraForm() {
               const p = datos.productos.get(l.producto_id)
               const u = p?.unidad !== 'und' ? p?.unidad : 'und'
               return (
-                <div key={l.clave} className="linea">
+                <Deslizable key={l.clave} onMas={() => sumar(l, 1)} onMenos={() => sumar(l, -1)}>
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 0 }}>
                     <span className="suave" style={{ fontSize: '0.75rem', minWidth: 16 }}>{i + 1}</span>
                     <Foto ruta={p?.imagen} tam={36} emoji="📦" />
@@ -234,11 +279,11 @@ export default function CompraForm() {
                     <button className="icono-btn" style={{ width: 32, height: 32, fontSize: '1rem' }} aria-label="Quitar" onClick={() => quitar(l)}>✕</button>
                   </div>
                   <div className="nums">
-                    <input inputMode="decimal" aria-label="Cantidad" value={l.cantidad} onChange={(e) => cambiarLinea(l.clave, { cantidad: e.target.value })} />
+                    <input className="cant" inputMode="decimal" aria-label="Cantidad" value={l.cantidad} onChange={(e) => cambiarLinea(l.clave, { cantidad: e.target.value })} />
                     <span className="suave">{u} ×</span>
                     <input className="precio" inputMode="decimal" aria-label="Precio" placeholder="Precio" value={l.precio} onChange={(e) => cambiarLinea(l.clave, { precio: e.target.value })} />
                   </div>
-                </div>
+                </Deslizable>
               )
             })}
           </div>
